@@ -424,13 +424,35 @@ Each message is one JSON object on one line of UTF-8 text. The server skips blan
 
 ### Select a decision search method
 
-Omit `semantic` from `decision.search` to let the canonical host choose based on its settings. Set it to `false` to force keywords, or to `true` to request the classifier. A response with `coverage.keywordFallback: true` contains keyword hits even if `mode` says `semantic` or `semantic-deep`.
+Omit `semantic` from `decision.search` to let the canonical host choose based on its settings. Set it to `false` to force keywords, or to `true` to request a search by meaning. That is the [passage search](settings.md#passage-search) when the host's settings name one, and otherwise the classifier. With `deep: true` it is always the classifier.
+
+`mode` in the response says what found the hits:
+
+| `mode`                        | What found the hits                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| `keyword`                     | The keyword index                                                                    |
+| `semantic` or `semantic-deep` | The classifier, or the keyword index when `coverage.keywordFallback` is `true`       |
+| `passages`                    | The passage search. Only a host whose settings hold `passageSearch` sends this value |
+
+Treat a `mode` that you do not know as another method, and show the hits all the same. Their fields are the same for every method. A client from before `passages` labels these hits as classifier results.
+
+A host that was to ask the passage search adds `coverage.passageSearch`:
+
+| Field            | What it holds                                                                                                                                            |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `used`           | `false` when the passage search could not answer. `mode` then names the method used instead, and `errors` holds `passage_search_failed` with the reason. |
+| `bestScore`      | The best score among the hits, or `null` without hits                                                                                                    |
+| `weak`           | `true` when `bestScore` is below the host's `weakScore`, so perhaps nothing fits                                                                         |
+| `unknownPlaces`  | Places in the scope that the passage search does not know. Their decisions are missing from the hits.                                                    |
+| `unindexedPaths` | Decision files in the scope whose current text it has not indexed, as paths inside the vault                                                             |
+
+`state` is `partial` when `used` is `false`, or when one of the two lists holds something.
 
 ### Cancel a decision search
 
-A `decision.search` request can include `"cancellable":true` at the top level. Keep stdin open until the response arrives. To cancel, send `{"schema":"projects.rpc.v1","op":"cancel"}` on its own line. The server aborts pending classifier requests and returns the search result with `state: "cancelled"`. If stdin closes first, the server aborts without replying. Requests without `cancellable` retain the ordinary framing and can close stdin immediately after the request line.
+A `decision.search` request can include `"cancellable":true` at the top level. Keep stdin open until the response arrives. To cancel, send `{"schema":"projects.rpc.v1","op":"cancel"}` on its own line. The server aborts pending classifier requests, ends a running passage search, and returns the search result with `state: "cancelled"`. If stdin closes first, the server aborts without replying. Requests without `cancellable` retain the ordinary framing and can close stdin immediately after the request line.
 
-Search runs on the canonical host, including classifier calls and index refresh. It does not write inside any vault. The index lives under `decision-index/` in the host's state folder.
+Search runs on the canonical host, including the passage search, classifier calls and index refresh. It does not write inside any vault. The index lives under `decision-index/` in the host's state folder.
 
 ### Operations
 
@@ -464,7 +486,7 @@ The server accepts only the operations in this table. Any other `op` fails with 
 | `decision.file`     | Decision filing                                                                                                                                                                                                  | `envelope` (the `pi-decisions.filing.v1` request), `attestedCwd`, `attestedCwdGitRoot`, `originFolderMap`                                                                                                                                                                                                                         |
 | `review.file`       | Review filing                                                                                                                                                                                                    | `envelope` (the `projects.review-filing.v1` request), `attestedCwd`                                                                                                                                                                                                                                                               |
 | `decision.preview`  | Returns where `decision.file` would file one decision, using the same routing and pin, and writes nothing. `project reconcile-decisions --dry-run` uses it in `ssh` mode.                                        | `id`, `op` (`write` or `interpret`), `explicitVault`, `explicitProject`, `attestedCwd`, `attestedCwdGitRoot`, `originFolderMap`                                                                                                                                                                                                   |
-| `decision.search`   | `project decision search`. Runs keyword or semantic search on the canonical host without writing inside the vault.                                                                                               | `query`, `vault`, `projects` (array of project identifiers), `includeArchived`, `since`, `until`, `work`, `sort`, `limit`, `semantic`, `deep`                                                                                                                                                                                     |
+| `decision.search`   | `project decision search`. Searches on the canonical host with the method described above, without writing inside the vault.                                                                                     | `query`, `vault`, `projects` (array of project identifiers), `includeArchived`, `since`, `until`, `work`, `sort`, `limit`, `semantic`, `deep`                                                                                                                                                                                     |
 | `decision.list`     | `project decision list`. Writes zero bytes inside any vault; maintains a private SQLite cache in the host's state folder under `decision-index/` and refuses a state folder that overlaps the target vault root. | `vault`, `projects` (array of project identifiers), `includeArchived`, `since`, `until`, `work`, `limit`                                                                                                                                                                                                                          |
 | `decision.show`     | `project decision show`. Writes zero bytes inside any vault, refuses a state folder that overlaps the target vault root, and reads `--raw` bytes directly from disk through the descriptor-relative reader.      | `id`, `vault`, `raw`                                                                                                                                                                                                                                                                                                              |
 | `run.file`          | Streams and commits one run                                                                                                                                                                                      | See [Stream a run with run.file](#stream-a-run-with-runfile)                                                                                                                                                                                                                                                                      |
