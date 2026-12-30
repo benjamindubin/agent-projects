@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 - `project decision search` can ask another program that searches your vaults by meaning. Name it in the new setting `passageSearch`. The results keep the program's order, say that they come from the vault search, and still show what amends a decision. When the best score is below `passageSearch.weakScore`, they begin with a note that perhaps no decision fits. If the program cannot answer, the command says why and searches with the classifier or keywords as before. Without the setting, nothing changes.
+- When `project decision search` works with the classifier, it reads the token file again before every request, so a replaced token takes effect during a search. A token file that turns unusable during a search stops it with `invalid_token_file`.
+- When the classifier's answer is cut off halfway over HTTP, the search warns and shows keyword matches. It used to report an invalid answer.
+- A classifier answer that picks an option that the search did not offer is now an invalid answer.
 
 ## [1.1.0] - 2026-12-30
 

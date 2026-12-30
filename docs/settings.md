@@ -275,7 +275,7 @@ When the program is missing, fails, cannot search the vault, ran without its mod
 
 Set `classifier.model` and either `classifier.url` (HTTP transport) or `classifier.transport: "fd"` (inherited Unix socket descriptor) in the settings to use a System One endpoint. From then on, `project decision search` asks it on every search that is not a decision ID, unless a [passage search](#passage-search) is set. That one comes first, and the classifier then answers when it cannot. Add `--keyword` to a search to use keywords only. To search by keywords every time, leave both `classifier` and `passageSearch` unset or `null`. In SSH mode, configure the endpoint and credential on the canonical host.
 
-In default `"http"` mode, the client sends requests to `POST /v1/systemone` at the configured URL. URLs cannot contain credentials, a query, or a fragment. HTTP works for loopback addresses. For other HTTP endpoints, set `encryptedNetwork: true` only if the connection already runs over an encrypted network. The client refuses redirects.
+In default `"http"` mode, the client sends requests to `POST /v1/systemone` at the configured URL. URLs cannot contain credentials, a query, or a fragment. HTTP works for loopback addresses. For other HTTP endpoints, set `encryptedNetwork: true` only if the connection already runs over an encrypted network. The client refuses redirects. An answer that stops halfway counts as an unreachable classifier.
 
 In `"fd"` mode, the client speaks HTTP/1.1 keep-alive directly over an already authenticated Unix stream socket descriptor named by `PROJECTS_CLASSIFIER_FD`, with no socket path or token file on disk. `classifier.url` is optional in `"fd"` mode (used only for an optional path prefix and `Host` header), and `apiKeyEnv` and `tokenFile` are rejected with exit code `2`. A missing, empty, or closed `PROJECTS_CLASSIFIER_FD` falls back cleanly to keyword search. A malformed, stdio (`0` to `2`), or non-socket descriptor exits with code `2`.
 
@@ -344,7 +344,7 @@ A `choice` question, named `admit`, compares records. Its `criteria` object name
 }
 ```
 
-The answer holds a probability from `0` to `1` for each option, and no other key. Search keeps the records that score above `none`.
+`probabilities` holds a number from `0` to `1` for each option, and no other key. Search keeps the records that score above `none`. Beside `probabilities`, the answer can name its pick in `choice`, which must then be one of the options.
 
 ```json
 { "answers": { "admit": { "type": "choice", "probabilities": { "c000": 0.9, "c001": 0.04, "none": 0.06 } } } }
@@ -361,7 +361,7 @@ The fields of each candidate vary with the stage and the record. When `debias` i
 | `model`                   | required              | Model name on the endpoint.                                                                                                              |
 | `encryptedNetwork`        | `false`               | Declares that an off-host HTTP connection runs over an encrypted network.                                                                |
 | `apiKeyEnv`               | `null`                | Name of the environment variable holding the credential.                                                                                 |
-| `tokenFile`               | `null`                | Path to a regular credential file with mode `0600`, not a symlink. Set this or `apiKeyEnv`, not both.                                    |
+| `tokenFile`               | `null`                | Path to a regular credential file with mode `0600`, not a symlink. Set this or `apiKeyEnv`, not both. Read again for every request.      |
 | `requirePrivateTokenFile` | `true`                | Must be `true`.                                                                                                                          |
 | `tokenHeader`             | `Authorization`       | Header that carries the credential.                                                                                                      |
 | `tokenPrefix`             | `Bearer `             | Prefix before the credential, including any space.                                                                                       |
