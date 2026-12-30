@@ -158,11 +158,11 @@ describe("the session's project", () => {
     const opened = await runProject(env, ["open", "beta"], { PI_SESSION_ID: SESSION });
     assert.equal(opened.status, 0, opened.stderr);
 
-    const input = decisionRequest("dec-111111111111");
+    const input = decisionRequest("dec-abcdefabcdef");
     const filed = await fileDecision(env, input);
     assert.equal(filed.status, 0, filed.stderr);
     const receipt = JSON.parse(filed.stdout);
-    assert.equal(receipt.location, join(beta.dir, "decisions", "dec-111111111111.md"));
+    assert.equal(receipt.location, join(beta.dir, "decisions", "dec-abcdefabcdef.md"));
     assert.equal(receipt.sha256, JSON.parse(input).sha256);
     assert.equal(readFileSync(receipt.location, "utf8"), JSON.parse(input).markdown);
   });
@@ -175,11 +175,11 @@ describe("the session's project", () => {
     const opened = await env.json(["open", "sample-project"], { env: client });
     assert.equal(opened.sessionRecorded, true);
 
-    const input = decisionRequest("dec-222222222222");
+    const input = decisionRequest("dec-abcdefabcdef");
     const filed = await env.run([], { bin: "project-file-decision", env: client, input });
     assert.equal(filed.code, 0, filed.stderr);
     const receipt = JSON.parse(filed.stdout);
-    assert.equal(receipt.location, join(opened.dir, "decisions", "dec-222222222222.md"));
+    assert.equal(receipt.location, join(opened.dir, "decisions", "dec-abcdefabcdef.md"));
     assert.equal(readFileSync(receipt.location, "utf8"), JSON.parse(input).markdown);
     assert.equal(existsSync(join(env.stateDir, "sessions")), false);
   });
@@ -201,15 +201,15 @@ describe("the session's project", () => {
         rmSync(beta.dir, { recursive: true });
       }
 
-      const input = decisionRequest("dec-333333333333");
+      const input = decisionRequest("dec-abcdefabcdef");
       const filed = await fileDecision(env, input);
       assert.equal(filed.status, 0, filed.stderr);
       const { location } = JSON.parse(filed.stdout);
       const parent = transition === "renamed" ? "/projects/gamma/decisions" : "/unassigned/sys/decisions";
-      assert.ok(location.endsWith(`${parent}/dec-333333333333.md`), location);
+      assert.ok(location.endsWith(`${parent}/dec-abcdefabcdef.md`), location);
       if (transition === "sealed") assert.match(filed.stderr, /sealed-project/);
       assert.equal(readFileSync(location, "utf8"), JSON.parse(input).markdown);
-      assert.equal(existsSync(join(beta.dir, "decisions", "dec-333333333333.md")), false);
+      assert.equal(existsSync(join(beta.dir, "decisions", "dec-abcdefabcdef.md")), false);
     });
   }
 
@@ -274,7 +274,7 @@ describe("the session's project", () => {
     const opened = await runProject(env, ["open", "beta"], { PI_SESSION_ID: SESSION });
     assert.equal(opened.status, 0, opened.stderr);
 
-    const id = "dec-444444444444";
+    const id = "dec-abcdefabcdef";
     const input = decisionRequest(id);
     const preload = join(env.root, "crash.mjs");
     writeFileSync(
@@ -305,7 +305,7 @@ syncBuiltinESMExports();
   it("does not use the opened project when interpreting a filed decision", async () => {
     const env = setup();
     const beta = await projectNew(env.settings, { slug: "beta", key: "bt" });
-    const original = JSON.parse(decisionRequest("dec-555555555555"));
+    const original = JSON.parse(decisionRequest("dec-abcdefabcdef"));
     const filed = await fileDecision(env, JSON.stringify(original));
     assert.equal(filed.status, 0, filed.stderr);
     const { location } = JSON.parse(filed.stdout);
@@ -338,7 +338,7 @@ syncBuiltinESMExports();
 
     const source = join(env.root, "backlog");
     mkdirSync(source);
-    const { fileName, markdown } = JSON.parse(decisionRequest("dec-666666666666"));
+    const { fileName, markdown } = JSON.parse(decisionRequest("dec-abcdefabcdef"));
     writeFileSync(join(source, fileName), markdown);
     const args = ["reconcile-decisions", "--source-dir", source, "--origin-cwd", env.root];
     const preview = await runProject(env, [...args, "--dry-run"], session);
