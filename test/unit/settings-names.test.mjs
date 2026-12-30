@@ -22,6 +22,7 @@ function makeHome(t) {
     "PROJECTS_BIN_DIR",
     "XDG_CONFIG_HOME",
     "XDG_STATE_HOME",
+    "XDG_DATA_HOME",
     "PI_CODING_AGENT_DIR",
     "CLAUDE_CONFIG_DIR",
   ])

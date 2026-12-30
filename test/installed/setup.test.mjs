@@ -28,7 +28,14 @@ function makeTmp() {
 /** The environment without the variables that lead setup to the caller's own Pi, Claude Code and projects. */
 function ownEnv() {
   const env = { ...process.env };
-  for (const name of ["PROJECTS_CONFIG", "PROJECTS_STATE_DIR", "PROJECTS_BIN_DIR", "XDG_CONFIG_HOME", "XDG_STATE_HOME"])
+  for (const name of [
+    "PROJECTS_CONFIG",
+    "PROJECTS_STATE_DIR",
+    "PROJECTS_BIN_DIR",
+    "XDG_CONFIG_HOME",
+    "XDG_STATE_HOME",
+    "XDG_DATA_HOME",
+  ])
     delete env[name];
   delete env.PI_CODING_AGENT_DIR;
   delete env.CLAUDE_CONFIG_DIR;
