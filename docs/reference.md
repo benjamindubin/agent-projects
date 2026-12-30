@@ -191,7 +191,7 @@ project open <slug> [--vault V]
 
 Prints what you need to start work on a project: status, key, project ID, folder, the number of open tickets and decisions, and the newest handoff. `project ticket list <slug>` lists the tickets. It changes nothing in any vault.
 
-When `PI_SESSION_ID` names the agent session that runs the command, `open` also records the project as that session's project, on this computer. This record is the one file `open` writes, never in a vault, so that the session's later runs can file to the project it opened. The record is `sessions/<id>.json` in the state folder, owner-only, and the last project opened wins. `project-file-run` reads it, as [Where automatic filing goes](#where-automatic-filing-goes) explains. Without a usable session ID, `open` records nothing and says so. With `--json`, `sessionRecorded` says whether it recorded.
+When `PI_SESSION_ID` names the agent session, `open` records the project on this computer so the session's later runs and decisions can file there. The owner-only `sessions/<id>.json` in the state folder is the one file `open` writes. The last project opened wins. Without a usable session ID, `open` records nothing and says so. With `--json`, `sessionRecorded` says whether it recorded. See [Where automatic filing goes](#where-automatic-filing-goes).
 
 ### project new
 
@@ -656,7 +656,11 @@ project-rpc [--config PATH] [--state-dir PATH]
 
 For a review, the table reads one input: the repository the request names. The folder the callback runs in never routes a review. Rows 13 to 16 match the repository against the charters of active projects, as [`project path --repo`](#repositories) does.
 
-A run callback without an explicit project can use its session's project instead. When `PI_DELEGATED_RUN_SESSION_ID` names a session that ran `project open`, the opened project becomes the run's explicit project and vault, and rows 2 to 8 decide. Three cases skip this. The working folder may name a project other than the session folder's, through `folderMap` or a vault's project folder. An explicit vault may differ from the recorded one. Or neither folder is attested. Otherwise, a run from the session's own folder or a scratch folder routes as a run for the session's project.
+A run callback without an explicit project can use its session's project instead. When `PI_DELEGATED_RUN_SESSION_ID` names a session that ran `project open`, the opened project becomes the run's explicit project and vault. Three cases skip this. The working folder may name a project other than the session folder's, through `folderMap` or a vault's project folder. An explicit vault may differ from the recorded one. Or neither folder is attested.
+
+For a new decision without an explicit project, `project-file-decision` looks up `PI_SESSION_ID` on the computer where it runs. A working folder that names a project takes precedence, as does an explicit vault that differs from the recorded one. Otherwise the filer maps the working folder to the opened project for that request only. In `ssh` mode it sends that mapping to the canonical host. The decision's Markdown does not change.
+
+Filing to a renamed project follows its old slug as an alias. If the opened project was archived, sealed, or deleted, the new decision goes to the opened project's vault inbox. Opening another project does not change an interrupted filing's saved destination. Interpretations, reconciliation, and previews do not use the opened project.
 
 An explicit project matches an active project by slug or alias, and a slug beats an alias. An attested folder belongs to the vault of its longest `folderMap` match, or else to the vault whose root contains it. An attested folder inside an active project's folder, `<vault.root>/<projectsDir>/<slug>` or any folder below it, matches that project with reason `vault-project-path`. A `folderMap` match for the same folder takes precedence.
 
