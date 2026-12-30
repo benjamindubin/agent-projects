@@ -64,7 +64,7 @@ A later version may add fields to this object. A change that would break a reade
 
 Run `project-file-decision` with no arguments, in the folder where the decision was made. Write one JSON request to its standard input and close it. The command resolves that folder, and its Git repository root, as the attested origin. It also passes your `folderMap` to the canonical host, which adds those entries to its own.
 
-Set `PI_SESSION_ID` to the ID of the session that captured the decision. For a `write` with no project in the request, the filer can use the project that session opened on this computer. See [Where automatic filing goes](reference.md#where-automatic-filing-goes) for precedence. In `ssh` mode, the client passes the fallback in `originFolderMap`. The envelope and record bytes stay the same. Without a session ID or local record, routing works as before.
+Set `PI_SESSION_ID` to the ID of the session that captured the decision. For a `write` with no project in the request, the filer can use the project that session opened on this computer. See [Where automatic filing goes](reference.md#where-automatic-filing-goes) for precedence. In `ssh` mode, the client passes the opened project in `originFolderMap`. The envelope and record bytes stay the same. Without a session ID or local record, routing works as before.
 
 ### Request
 

@@ -213,6 +213,20 @@ describe("the session's project", () => {
     });
   }
 
+  it("files to the active project around the working folder when the opened project was archived", async () => {
+    const env = setup();
+    const alpha = await projectNew(env.settings, { slug: "alpha", key: "ap" });
+    await projectNew(env.settings, { slug: "beta", key: "bt" });
+    const opened = await runProject(env, ["open", "beta"], { PI_SESSION_ID: SESSION });
+    assert.equal(opened.status, 0, opened.stderr);
+    const archived = await runProject(env, ["archive", "beta"]);
+    assert.equal(archived.status, 0, archived.stderr);
+
+    const filed = await fileDecision(env, decisionRequest("dec-abcdefabcdef"), { cwd: alpha.dir });
+    assert.equal(filed.status, 0, filed.stderr);
+    assert.equal(JSON.parse(filed.stdout).location, join(alpha.dir, "decisions", "dec-abcdefabcdef.md"));
+  });
+
   it("keeps decision routing precedence and ignores absent session records", async () => {
     const env = setup();
     const alpha = await projectNew(env.settings, { slug: "alpha", key: "ap" });
