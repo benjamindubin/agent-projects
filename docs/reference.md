@@ -447,7 +447,7 @@ Results show a snippet from the owner's answer when one is available. With `--js
 
 The first line labels the results as vault search, classifier, or keyword. JSON provides `mode`: `passages`, `semantic`, `semantic-deep`, or `keyword`. If the passage search cannot answer, the search says why in one line and uses the classifier or keywords. JSON then sets `state: "partial"`, names the method used in `mode`, sets `coverage.passageSearch.used` to `false`, and lists `passage_search_failed` in `errors`.
 
-If a requested classifier is unconfigured, returns HTTP 429 or 503, times out, or cannot be reached, the search stops sending requests, warns, and returns keyword hits from the same scope. JSON sets `state: "partial"` and `coverage.keywordFallback: true` for that fallback, regardless of the requested `mode`.
+If a requested classifier is unconfigured, returns HTTP 429 or 503, times out, cannot be reached, or cuts an answer off halfway, the search stops sending requests, warns, and returns keyword hits from the same scope. JSON sets `state: "partial"` and `coverage.keywordFallback: true` for that fallback, regardless of the requested `mode`.
 
 Other incomplete runs may include keyword matches in `supplementalLexical`. A partial run exits with code 0. Other failures and cancellation exit with code 1. Invalid requests and classifier settings exit with code 2.
 
