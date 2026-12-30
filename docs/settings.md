@@ -19,6 +19,7 @@ This page lists every setting `agent-projects` reads, where it reads them from, 
 | `PROJECTS_BIN_DIR`       | The folder `script/setup` links the six commands into                                                                                                                         |
 | `XDG_CONFIG_HOME`        | The base folder for the settings file when `PROJECTS_CONFIG` is unset                                                                                                         |
 | `XDG_STATE_HOME`         | The base folder for the state folder when `PROJECTS_STATE_DIR` is unset                                                                                                       |
+| `XDG_DATA_HOME`          | The base folder for [the entry for agent-toolshed](reference.md#the-entry-for-agent-toolshed). Used only when absolute. Default `~/.local/share`                              |
 | `PROJECTS_SETUP_ASK`     | Set to `1` to make `script/setup` ask its question without a terminal                                                                                                         |
 | `PROJECTS_CLASSIFIER_FD` | Inherited Unix stream socket descriptor used when `classifier.transport` is `"fd"`                                                                                            |
 | `PI_CODING_AGENT_DIR`    | Pi's folder, where setup links the skills. Default `~/.pi/agent`                                                                                                              |

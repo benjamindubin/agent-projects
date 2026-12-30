@@ -29,7 +29,7 @@ npm ci --omit=dev
 script/setup
 ```
 
-Setup links the commands into `$HOME/.local/bin` and the skills into the skills folders of Pi and Claude Code, if you use them. If that directory is not on your path, setup prints the line to add to your shell profile. Keep the clone where it is, because everything runs from there.
+Setup links the commands into `$HOME/.local/bin` and the skills into the skills folders of Pi and Claude Code, if you use them. It also writes [a small file](docs/reference.md#the-entry-for-agent-toolshed) into your data folder, which tells other programs what `project` does. If that directory is not on your path, setup prints the line to add to your shell profile. Keep the clone where it is, because everything runs from there.
 
 On a terminal, setup asks where projects, tickets and records should go.
 
@@ -51,7 +51,7 @@ The options and the reference call a folder that holds projects a **vault**. A v
 
 | Flag                                                | What it does                                                                               |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `--check`                                           | Checks every command and skill link, prints where commands write, and changes nothing.     |
+| `--check`                                           | Checks the links and the entry file, prints where commands write, and changes nothing.     |
 | `--uninstall`                                       | Removes what setup installed. See [Uninstall](#uninstall).                                 |
 | `--skills on`, `--skills off`                       | Links the skills or removes the links, and keeps that choice. Alone, it does nothing else. |
 | `--reconfigure`                                     | Asks the question again, or applies `--backend`, when a settings file already exists.      |
@@ -199,7 +199,7 @@ The tests run beside the format, lint, type and security checks. `script/check` 
 script/setup --uninstall
 ```
 
-This removes the links to the commands and the skills that setup made. Your projects, your settings file and the state folder stay. Delete the clone to finish. If setup finds a link and cannot tell whether it made it, it stops and removes nothing.
+This removes the links to the commands and the skills that setup made, and the entry file unless it was changed. Your projects, your settings file and the state folder stay. Delete the clone to finish. If setup finds a link and cannot tell whether it made it, it stops and removes nothing.
 
 To remove the settings file and the state folder too, find them under [Where files live](docs/settings.md#where-files-live) and delete them. Earlier settings lie beside the settings file, or the file it links to, as `settings.json.before-` with a date and time. By default, the state folder also holds the inbox, in `unassigned/`. First move out anything there that you want to keep.
 
@@ -208,4 +208,4 @@ To remove the settings file and the state folder too, find them under [Where fil
 These packages work beside agent-projects. Each is optional: agent-projects needs none of them, and none of them needs agent-projects.
 
 - [home-repo-template](https://github.com/benjamindubin/home-repo-template) creates a home repository for the Pi coding agent, with instructions, skills and pointers to your other repositories. Sessions that start there can use `project` and its skills, as everywhere else on the computer.
-- [agent-toolshed](https://github.com/benjamindubin/agent-toolshed) helps agents find the right tool for a job among your programs. An entry for `project` lets an agent find it by what it does.
+- [agent-toolshed](https://github.com/benjamindubin/agent-toolshed) helps agents find the right tool for a job among your programs. Setup writes the entry for `project`, so agents find the project commands through it with no entry for you to write.
