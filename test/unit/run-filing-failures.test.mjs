@@ -198,6 +198,22 @@ describe("a run that changed before the host confirmed a commit", () => {
 
 describe("cleanup of a filed run", () => {
   it("removes a source that holds read-only folders, also after an interruption", async (t) => {
+    // macOS 15 and earlier refuse to rename a folder that its owner may not write to.
+    const rename = fs.renameSync;
+    const refuse = t.mock.method(
+      fs,
+      "renameSync",
+      (/** @type {import("node:fs").PathLike} */ from, /** @type {import("node:fs").PathLike} */ to) => {
+        if ((fs.lstatSync(from).mode & 0o200) === 0)
+          throw Object.assign(new Error("EACCES: permission denied, rename"), { code: "EACCES" });
+        rename(from, to);
+      },
+    );
+    syncBuiltinESMExports();
+    t.after(() => {
+      refuse.mock.restore();
+      syncBuiltinESMExports();
+    });
     for (const interrupted of [false, true]) {
       const root = makeTmp();
       const { settings, repoDir, stateDir } = setupEnv(root);
@@ -228,6 +244,32 @@ describe("cleanup of a filed run", () => {
       }
       assert.deepEqual(readdirSync(join(root, "runs")), []);
     }
+  });
+
+  it("finishes the cleanup of a read-only folder when it stopped right before the rename", async (t) => {
+    const root = makeTmp();
+    const { settings, repoDir } = setupEnv(root);
+    const runFolder = createSampleRun(join(root, "runs"), { id: "stopped", producer, cwd: repoDir });
+    chmodSync(runFolder, 0o555);
+    const opts = { runFolder, mode: /** @type {const} */ ("callback"), env: {}, ...localFns(settings) };
+    const rename = fs.renameSync;
+    const patch = t.mock.method(
+      fs,
+      "renameSync",
+      (/** @type {import("node:fs").PathLike} */ from, /** @type {import("node:fs").PathLike} */ to) => {
+        if (String(to).includes(".projects-cleanup-")) throw new Error("stopped before the rename");
+        rename(from, to);
+      },
+    );
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(() => fileRunOrigin(settings, opts), /stopped before the rename/);
+    } finally {
+      patch.mock.restore();
+      syncBuiltinESMExports();
+    }
+    assert.deepEqual((await recoverRunsOrigin(settings, opts)).failed, []);
+    assert.deepEqual(readdirSync(join(root, "runs")), []);
   });
 
   it("says where the files are when cleanup stops after the rename", async () => {
