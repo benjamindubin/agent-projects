@@ -163,3 +163,28 @@ it("a second clone is refused for its links, and leaves the entry as the first o
   assert.match(await h.setup([], { code: 1, repo: second }), /belongs to another file or installation/);
   assert.equal(textOf(h.entry), textOf(SOURCE));
 });
+
+it("an older entry that somebody put back stays, on an install and on --uninstall", async (t) => {
+  const h = makeHome(t);
+  const repo = clone(join(h.temp, "clone"));
+  const source = join(repo, "lib/toolshed-entry.json");
+  for (const version of ["first\n", "second\n"]) {
+    writeFileSync(source, version);
+    await h.setup([], { repo });
+  }
+  writeFileSync(h.entry, "first\n");
+  for (const args of [[], ["--uninstall"]]) {
+    assert.equal(entryLines(await h.setup(args, { repo })).length, 1);
+    assert.equal(textOf(h.entry), "first\n");
+  }
+});
+
+it("a file that setup did not write but that says the same counts as up to date, and --uninstall leaves it", async (t) => {
+  const h = makeHome(t);
+  mkdirSync(dirname(h.entry), { recursive: true });
+  writeFileSync(h.entry, readFileSync(SOURCE));
+  assert.deepEqual(entryLines(await h.setup([])), []);
+  await h.setup(["--check"]);
+  await h.setup(["--uninstall"]);
+  assert.equal(textOf(h.entry), textOf(SOURCE));
+});

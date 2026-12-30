@@ -29,7 +29,7 @@ This page lists every setting `agent-projects` reads, where it reads them from, 
 | `PI_SESSION_ID`          | The ID of the agent session that [`project open`](reference.md#project-open) records the project for                                                                          |
 | `PI_DELEGATED_RUN_*`     | Facts about a finished run, set by the program that calls `project-file-run`. See [the table of these variables](for-package-authors.md#environment)                          |
 
-A path that starts with `~/` expands to your home folder. This applies to every path inside the settings file and to the variables above that hold a path, except `SEARCH_BROKER_SOCKET` and the `PI_DELEGATED_RUN_*` variables.
+A path that starts with `~/` expands to your home folder. This applies to every path inside the settings file and to the variables above that hold a path, except `SEARCH_BROKER_SOCKET`, `XDG_DATA_HOME` and the `PI_DELEGATED_RUN_*` variables.
 
 A settings file that you name with `--config` or `PROJECTS_CONFIG` must exist. Commands exit with code `2` when it does not. The default file may be missing. `script/setup` can create the file at a named path.
 

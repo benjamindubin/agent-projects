@@ -46,7 +46,7 @@ $XDG_DATA_HOME/toolshed/entries/agent-projects.json
 
 `XDG_DATA_HOME` counts when it holds an absolute path. Otherwise the folder is `~/.local/share`. Setup writes the file whether or not agent-toolshed is installed, and creates the folders that are missing.
 
-A later run updates the file when it is as setup wrote it. A file that was changed, or that setup did not write, stays as it is, and setup says so. `script/setup --check` reports whether the file is up to date, missing, out of date or changed. It fails when the file is missing or out of date.
+A later run updates the file when it is as setup wrote it. A file that was changed, or that setup did not write, stays as it is, and setup says so. If such a file already says the same, setup counts it as up to date and `--uninstall` leaves it. `script/setup --check` reports whether the file is up to date, missing, out of date or changed. It fails when the file is missing or out of date.
 
 `script/setup --uninstall` removes the file only when it is as setup wrote it. It removes the `entries` and `toolshed` folders only when setup made them and they are empty.
 
