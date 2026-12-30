@@ -166,8 +166,11 @@ describe("the session's project", () => {
     assert.equal(receipt.sha256, JSON.parse(input).sha256);
     assert.equal(readFileSync(receipt.location, "utf8"), JSON.parse(input).markdown);
   });
-  it("files over SSH using the client's open project, with no session record on the host", async () => {
+  it("files over SSH using the client's open project, with no session record and another mapping on the host", async () => {
     const env = await makeMoveEnv();
+    const host = JSON.parse(readFileSync(env.configPath, "utf8"));
+    host.folderMap = [{ path: env.root, vault: "main", project: "another-project" }];
+    writeFileSync(env.configPath, JSON.stringify(host));
     const client = { ...sshClientEnv(env), PI_SESSION_ID: SESSION };
     const opened = await env.json(["open", "sample-project"], { env: client });
     assert.equal(opened.sessionRecorded, true);
@@ -217,11 +220,41 @@ describe("the session's project", () => {
     const opened = await runProject(env, ["open", "beta"], { PI_SESSION_ID: SESSION });
     assert.equal(opened.status, 0, opened.stderr);
 
+    // The clone's path is longer than its worktree's, and the longest folderMap match wins.
+    const worktree = join(env.root, "w");
+    for (const args of [
+      ["init", "-q", env.repoDir],
+      [
+        "-C",
+        env.repoDir,
+        "-c",
+        "user.name=T",
+        "-c",
+        "user.email=t@example.test",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "x",
+      ],
+      ["-C", env.repoDir, "worktree", "add", "-q", worktree],
+    ]) {
+      const git = await runCommand("git", args, { env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: env.root } });
+      assert.equal(git.status, 0, git.stderr);
+    }
+
     const cases = /** @type {const} */ ([
       ["explicit project", "project: alpha\n", {}, "/projects/alpha/decisions/"],
       ["explicit vault", "vault: per\n", {}, "/unassigned/per/decisions/"],
-      ["mapped working folder", "", { cwd: env.repoDir }, "/projects/alpha/decisions/"],
-      ["working folder inside a vault project", "", { cwd: alpha.dir }, "/projects/alpha/decisions/"],
+      ["session started in a mapped folder", "", { cwd: env.repoDir }, "/projects/beta/decisions/"],
+      ["session started in a worktree of a mapped clone", "", { cwd: worktree }, "/projects/beta/decisions/"],
+      [
+        "mapped folder, no opened project",
+        "",
+        { cwd: env.repoDir, sessionId: "other-session" },
+        "/projects/alpha/decisions/",
+      ],
+      ["session started inside a vault project", "", { cwd: alpha.dir }, "/projects/beta/decisions/"],
       ["no session ID", "", { sessionId: "" }, "/unassigned/unknown/decisions/"],
       ["no opened project", "", { sessionId: "other-session" }, "/unassigned/unknown/decisions/"],
     ]);
