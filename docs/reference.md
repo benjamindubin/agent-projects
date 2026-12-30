@@ -431,9 +431,11 @@ project decision search <query> [--semantic | --keyword] [--deep] [--vault V] [-
 
 Finds verified decisions in one vault. Pass the query as one argument. Prose terms match by word stem, while identifiers such as `queue-worker` match as whole tokens. All query terms must match, except that common words, such as "how" and "do", are left out when the query has other words or an identifier. A query consisting solely of a decision ID finds records with that ID, not records that mention it. The same project, date, work, and archive filters as `project decision list` apply.
 
-Search uses the [classifier](settings.md#decision-classifier) when the settings name one. Use `--keyword` to force keyword search or `--semantic` to request the classifier explicitly. An exact decision ID always uses the index.
+Search asks the [passage search](settings.md#passage-search) when the settings name one, and otherwise the [classifier](settings.md#decision-classifier) when one is configured. Use `--keyword` to force keyword search. `--semantic` asks for a search by meaning, which is the passage search or else the classifier. `--semantic --deep` always uses the classifier. An exact decision ID always uses the index.
 
-For meaning search, the search first ranks verified records inside the selected scope by keywords. It screens a shortlist in larger scopes and sends small scopes straight to verification. The verifier compares the title, original question, owner answer, and other source fields. It can choose no match. If the comparison does not fit the request budget, the search verifies records separately. `--semantic --deep` instead screens the full scope and verifies records separately.
+The passage search is another program. Its hits keep its order, and `--sort recent` puts the newest first instead. When their best score is below `passageSearch.weakScore`, the results begin with a note that perhaps no decision fits.
+
+With the classifier, the search first ranks verified records inside the selected scope by keywords. It screens a shortlist in larger scopes and sends small scopes straight to verification. The verifier compares the title, original question, owner answer, and other source fields. It can choose no match. If the comparison does not fit the request budget, the search verifies records separately. `--semantic --deep` instead screens the full scope and verifies records separately.
 
 The most relevant match comes first. When the classifier compares the records with each other, its scores set the order, and the newer of two equal scores comes first.
 
@@ -443,7 +445,9 @@ Use `--sort recent` to put the newest matches first regardless of score. `--limi
 
 Results show a snippet from the owner's answer when one is available. With `--json`, keyword hits list their matched sections in `matchedSections`. Semantic hits have an empty `matchedSections` array. Shortlisted hits that also match the keyword index list those sections in `lexicalMatchedSections`.
 
-The command labels results as classifier or keyword. JSON provides `mode`. If a requested classifier is unconfigured, returns HTTP 429 or 503, times out, or cannot be reached, the search stops sending requests, warns, and returns keyword hits from the same scope. JSON sets `state: "partial"` and `coverage.keywordFallback: true` for that fallback, regardless of the requested `mode`.
+The first line labels the results as vault search, classifier, or keyword. JSON provides `mode`: `passages`, `semantic`, `semantic-deep`, or `keyword`. If the passage search cannot answer, the search says why in one line and uses the classifier or keywords. JSON then sets `state: "partial"`, names the method used in `mode`, sets `coverage.passageSearch.used` to `false`, and lists `passage_search_failed` in `errors`.
+
+If a requested classifier is unconfigured, returns HTTP 429 or 503, times out, or cannot be reached, the search stops sending requests, warns, and returns keyword hits from the same scope. JSON sets `state: "partial"` and `coverage.keywordFallback: true` for that fallback, regardless of the requested `mode`.
 
 Other incomplete runs may include keyword matches in `supplementalLexical`. A partial run exits with code 0. Other failures and cancellation exit with code 1. Invalid requests and classifier settings exit with code 2.
 

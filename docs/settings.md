@@ -118,6 +118,7 @@ The settings file is one JSON object. Every key is optional. A key you leave out
 | `snippetMaxChars`      | integer          | `240`                                     | Maximum characters kept in `ownerAnswerSnippet` for compact decision output                                                                                                                     |
 | `maxAmendmentDepth`    | integer          | `16`                                      | Maximum hop depth when traversing transitive decision amendment chains                                                                                                                          |
 | `classifier`           | object or null   | `null`                                    | Optional System One endpoint for decision search. See [Decision classifier](#decision-classifier).                                                                                              |
+| `passageSearch`        | object or null   | `null`                                    | Optional program that finds decisions by meaning. See [Passage search](#passage-search).                                                                                                        |
 | `indexOpenMaxRetries`  | integer          | `5`                                       | How many times in all a command tries to open the decision index when another command replaces the index while it is being opened. After the last try, the command locks the index and goes on. |
 | `reservedDirDenyUsers` | array of strings | `[]`                                      | The macOS accounts, by user name, that may not open project `work/` folders. See [Reserved directories](#reserved-directories).                                                                 |
 | `agentSkills`          | boolean          | `true`                                    | Whether setup links the skills into Pi and Claude Code. See [`agentSkills`](#agentskills).                                                                                                      |
@@ -227,9 +228,52 @@ Existing `work/` folders touched by those commands receive mode `0700` and the `
 
 Staging and the target vault must share a filesystem so atomic rename succeeds. When they sit on different volumes, or when macOS ACLs cannot be applied, the command exits with code `1` and creates no exposed `work/` folder. Leave `reservedDirDenyUsers` at its default `[]` on single-user setups or non-macOS hosts.
 
+### Passage search
+
+`passageSearch` names another program that finds passages in your vaults by meaning. `project decision search` then asks that program first and shows the decision records that its passages come from, in its order. Without this setting, decision search works with the [classifier](#decision-classifier) or with keywords. In SSH mode, set it on the canonical host.
+
+```json
+{
+  "passageSearch": {
+    "command": ["vault-search"],
+    "limit": 30,
+    "weakScore": 0.01,
+    "vaultPlaces": { "main": "system", "acme": "companies/acme" }
+  }
+}
+```
+
+| Field         | Default  | What it does                                                                                                                                                          |
+| ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command`     | required | The program and its first arguments, as a list. The program is a name on your `PATH`, an absolute path, or a path that starts with `~/`.                              |
+| `limit`       | `30`     | How many passages to ask for. Several can come from one decision, so fewer decisions than this appear. A larger `--limit` asks for as many passages as that.          |
+| `weakScore`   | `null`   | When the best score shown is below this number, the results begin with a note that perhaps no decision fits. `null` never shows the note.                             |
+| `vaultPlaces` | `{}`     | What the program calls each vault, for the vaults that it calls something else than `vaults` does. A place is `system`, `personal`, or `companies/` and a company ID. |
+
+`project` runs no shell. It starts the program as `COMMAND QUESTION --in PLACE [--in PLACE]... [--archives] --limit N --json`. A question that begins with a hyphen gets a space before it, so that it is not read as an option. The program has as long as it needs. Ctrl-C ends it, with everything it started.
+
+Places are `VAULT/projects/NAME/decisions` for a project, `VAULT/archive/projects/NAME/decisions` for an archived one, and `VAULT/decisions` for all active projects of a vault. Your `projectsDir` and `archiveDir` take the place of the first folders. Only projects with a decision in the scope are asked for, and archived ones only with `--archived`.
+
+The program knows no dates or work items. With `--since`, `--until`, or `--work`, `project` asks only in the projects that have a matching decision, and shows the matching decisions among the passages. When none matches, it asks again for four times as many, until one does or there are no more. Such a search can take longer.
+
+The program prints one JSON object:
+
+| Field                 | What `project` reads from it                                                                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `state`               | `found`, `partial`, or `none` for an answer. `unknown` for a place that it does not know, and `unavailable` when it cannot search.                                                                                       |
+| `byMeaning`, `ranked` | `false` when a model was missing                                                                                                                                                                                         |
+| `unknown`             | The place that it does not know, as it was asked                                                                                                                                                                         |
+| `unavailable`         | Vaults that it could not search                                                                                                                                                                                          |
+| `missing`             | Files whose current text it has not indexed, each as a place and a path                                                                                                                                                  |
+| `passages`            | The passages, best first. Each has `vault` (`system`, `personal`, or `company`), `companyId` (or `null`), `canonicalPath` (the path of the file inside its vault), and `score` (a number, where a higher one is better). |
+
+When the program is missing, fails, cannot search the vault, ran without its models, or knows none of the places, decision search says so in one line and goes on with the classifier or keywords. When it knows only some of the places, `project` asks again without the others and names them, because their decisions are missing from the results. It also says when the program has not indexed the current text of a decision.
+
+`--keyword` does not ask the program. Neither does a search for a decision ID, or `--semantic --deep`, which scans the full scope with the classifier.
+
 ### Decision classifier
 
-Set `classifier.model` and either `classifier.url` (HTTP transport) or `classifier.transport: "fd"` (inherited Unix socket descriptor) in the settings to use a System One endpoint. From then on, `project decision search` asks it on every search that is not a decision ID. Add `--keyword` to a search to leave it out, or set `classifier: null` to use keyword search only. In SSH mode, configure the endpoint and credential on the canonical host.
+Set `classifier.model` and either `classifier.url` (HTTP transport) or `classifier.transport: "fd"` (inherited Unix socket descriptor) in the settings to use a System One endpoint. From then on, `project decision search` asks it on every search that is not a decision ID, unless a [passage search](#passage-search) is set. That one comes first, and the classifier then answers when it cannot. Add `--keyword` to a search to use keywords only. To search by keywords every time, leave both `classifier` and `passageSearch` unset or `null`. In SSH mode, configure the endpoint and credential on the canonical host.
 
 In default `"http"` mode, the client sends requests to `POST /v1/systemone` at the configured URL. URLs cannot contain credentials, a query, or a fragment. HTTP works for loopback addresses. For other HTTP endpoints, set `encryptedNetwork: true` only if the connection already runs over an encrypted network. The client refuses redirects.
 

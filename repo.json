@@ -486,6 +486,11 @@
       "where": "settings.json"
     },
     {
+      "name": "passageSearch",
+      "default": "null",
+      "where": "settings.json"
+    },
+    {
       "name": "vaults",
       "default": "{}",
       "where": "settings.json"

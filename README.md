@@ -161,7 +161,7 @@ The last line is for agents. Pi gives each session an ID, and a program that fil
 | `project-file-review`                                      | Internal callback that files one code review for another program                                                  |
 | `project-rpc`                                              | Internal endpoint that answers requests from another computer over SSH                                            |
 
-`project decision search 'how do we route retries?'` finds decisions by their words, or by meaning when you add a [classifier](docs/settings.md#decision-classifier), a small model that picks one of many options. If the classifier is busy or does not answer, the search says so and goes on with words.
+`project decision search 'how do we route retries?'` finds decisions by their words, or by meaning when you add a [passage search](docs/settings.md#passage-search) program or a [classifier](docs/settings.md#decision-classifier), a small model that picks one option. If that does not answer, the search says so and goes on with words.
 
 Programs can file their results into a project by themselves: a decision you gave in a form, a **run** (the folder that a subagent leaves behind), or a code review. Without a confirmed project, the item goes to an inbox, which `project unassigned list` shows. [For package authors](docs/for-package-authors.md) describes the formats.
 
