@@ -1080,6 +1080,8 @@ describe("verified descriptor-relative reader", () => {
       assert.equal(fileScan.ok, false);
       assert.equal(fileScan.code, "ENOTDIR");
 
+      // Still not listable. macOS 15 renames only a folder its owner may write to.
+      chmodSync(vaultRoot, 0o311);
       const openDrift = scanVaultDecisions({
         vaultName: "main",
         vaultRoot,

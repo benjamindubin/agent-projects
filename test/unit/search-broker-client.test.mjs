@@ -21,6 +21,8 @@ const BIN_RECORD = join(REPO, "bin", "project-record");
 const BIN_FILE_DECISION = join(REPO, "bin", "project-file-decision");
 const BIN_FILE_RUN = join(REPO, "bin", "project-file-run");
 const BIN_RPC = join(REPO, "bin", "project-rpc");
+/** A socket's path has a length limit, and the system's temporary folder can be deep. */
+const SOCKETS = "/tmp/psb-";
 
 /**
  * Starts a fake `vault-relay.v1` Unix-socket server at a per-run socket path.
@@ -30,7 +32,8 @@ const BIN_RPC = join(REPO, "bin", "project-rpc");
  */
 async function startFakeSearchBroker(onFrame, opts = {}) {
   const dir = tempDir("projects-sb-test-");
-  const sockDir = opts.nonListableParent ? join(dir, "opaque") : dir;
+  const sockRoot = tempDir(SOCKETS);
+  const sockDir = opts.nonListableParent ? join(sockRoot, "opaque") : sockRoot;
   if (opts.nonListableParent) {
     mkdirSync(sockDir, { mode: 0o700 });
   }
@@ -504,7 +507,7 @@ describe("search-broker relay client mode", () => {
   });
 
   it("fails closed on nonexistent/regular-file/refused sockets and malformed/truncated relay frames, and decodes split UTF-8 chunks", async () => {
-    const dir = tempDir("projects-sb-edge-");
+    const dir = tempDir(SOCKETS);
 
     // 1. Nonexistent socket path -> exit 1
     const rMissingPath = await runBin(BIN_PROJECT, ["list", "--json"], {
