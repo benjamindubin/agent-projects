@@ -6,7 +6,7 @@ agent-projects gives each project one folder of plain Markdown files, with a pla
 
 ![A terminal: an agent called pi claims ticket gar-1, and the claim of a second agent, claude, is refused because pi has it](docs/claimed-ticket.png)
 
-Several agents can work in the same folders at once. Each ticket ID is given out once, an agent that wants a taken ticket is told so, and a write that a crash interrupted can be finished later. The files stay yours: read and edit them with any editor, and keep them in Git if you like.
+Several agents can work in the same folders at once. Each ticket ID is given out once, an agent that wants a taken ticket is told so, and a write that a crash interrupted can be finished later. The files stay yours: use any editor, and Git if you like.
 
 It comes with eight [skills](#the-skills) that teach two coding agents, [Pi](https://pi.dev) and [Claude Code](https://claude.com/claude-code), to use it, from questioning a plan to leaving a handoff for the next session.
 
@@ -31,6 +31,8 @@ script/setup
 
 Setup links the commands into `$HOME/.local/bin` and the skills into the skills folders of Pi and Claude Code, if you use them. If that directory is not on your path, setup prints the line to add to your shell profile. Keep the clone where it is, because everything runs from there.
 
+Setup also writes [a small file](docs/reference.md#the-entry-for-agent-toolshed) that tells other programs what `project` does.
+
 On a terminal, setup asks where projects, tickets and records should go.
 
 | Answer                    | Result                                                                           |
@@ -51,7 +53,7 @@ The options and the reference call a folder that holds projects a **vault**. A v
 
 | Flag                                                | What it does                                                                               |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `--check`                                           | Checks every command and skill link, prints where commands write, and changes nothing.     |
+| `--check`                                           | Checks the links and the entry file, prints where commands write, and changes nothing.     |
 | `--uninstall`                                       | Removes what setup installed. See [Uninstall](#uninstall).                                 |
 | `--skills on`, `--skills off`                       | Links the skills or removes the links, and keeps that choice. Alone, it does nothing else. |
 | `--reconfigure`                                     | Asks the question again, or applies `--backend`, when a settings file already exists.      |
@@ -76,7 +78,7 @@ In Pi or Claude Code, start a new session and tell the agent what you want to wo
 Start a project for my garden app. It should tell me which plants need water.
 ```
 
-The `project` skill has the agent look for an existing project first. If there is none, it creates one, and may ask you about the name first. Later sessions can open it, list the open tickets, read the newest handoff, and go on.
+The `project` skill has the agent look for an existing project first. If there is none, it creates one, and may first ask you about the name. Later sessions can open it, list its tickets, read the newest handoff, and go on.
 
 A project is a folder. `PROJECT.md`, its **charter**, says what the project is for. These are the main places for the rest, and the reference shows [the full layout](docs/reference.md#projects-and-vaults):
 
@@ -199,7 +201,7 @@ The tests run beside the format, lint, type and security checks. `script/check` 
 script/setup --uninstall
 ```
 
-This removes the links to the commands and the skills that setup made. Your projects, your settings file and the state folder stay. Delete the clone to finish. If setup finds a link and cannot tell whether it made it, it stops and removes nothing.
+This removes the links to the commands and the skills that setup made, and the entry file unless it was changed. Your projects, your settings file and the state folder stay. Delete the clone to finish. If setup finds a link and cannot tell whether it made it, it stops and removes nothing.
 
 To remove the settings file and the state folder too, find them under [Where files live](docs/settings.md#where-files-live) and delete them. Earlier settings lie beside the settings file, or the file it links to, as `settings.json.before-` with a date and time. By default, the state folder also holds the inbox, in `unassigned/`. First move out anything there that you want to keep.
 
@@ -207,5 +209,5 @@ To remove the settings file and the state folder too, find them under [Where fil
 
 These packages work beside agent-projects. Each is optional: agent-projects needs none of them, and none of them needs agent-projects.
 
-- [home-repo-template](https://github.com/benjamindubin/home-repo-template) creates a home repository for the Pi coding agent, with instructions, skills and pointers to your other repositories. Sessions that start there can use `project` and its skills, as everywhere else on the computer.
-- [agent-toolshed](https://github.com/benjamindubin/agent-toolshed) helps agents find the right tool for a job among your programs. An entry for `project` lets an agent find it by what it does.
+- [home-repo-template](https://github.com/benjamindubin/home-repo-template) creates a home repository for the Pi coding agent, with instructions, skills and pointers to your other repositories. Sessions that start there can use `project` and its skills.
+- [agent-toolshed](https://github.com/benjamindubin/agent-toolshed) helps agents find the right tool for a job among your programs. It finds `project` without an entry from you.

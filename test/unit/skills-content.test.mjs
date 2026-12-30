@@ -81,3 +81,11 @@ it("a decision under the heading that the skills name shows the user's words", (
   });
   assert.equal(ownerWords, "Yes, do it.");
 });
+
+it("the project skill says how to find an earlier decision, also within one project", () => {
+  const text = readFileSync(join(SKILLS, "project/SKILL.md"), "utf8");
+  const found = commands(text).map((words) => words.join(" "));
+  assert.ok(found.includes("project decision search VALUE"), "no search by words");
+  assert.ok(text.includes("`--project <id>`"), "no way to limit it to one project");
+  assert.match(text, /^description: ".*earlier decision/m);
+});

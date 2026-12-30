@@ -306,7 +306,7 @@ it("--uninstall says that it removed skill links when no installation is recorde
 it("--uninstall counts the skill links with the command links", async (t) => {
   const h = makeHome(t);
   await h.setup([]);
-  const count = COMMAND_NAMES.length + SKILLS.length;
+  const count = COMMAND_NAMES.length + SKILLS.length + 1; // and the entry for agent-toolshed
   assert.match(await h.setup(["--uninstall"]), new RegExp(`Removed ${count} installed items`));
 });
 

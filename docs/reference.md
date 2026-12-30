@@ -36,6 +36,20 @@ A wrong name stops a command with exit code `2`: a settings file named by `--con
 
 `project show`, `project reconcile-decisions`, and `project reconcile-runs` always print JSON. Options that take a value accept `--name value` or `--name=value`.
 
+## The entry for agent-toolshed
+
+[agent-toolshed](https://github.com/benjamindubin/agent-toolshed) finds the command for a job. `script/setup` writes one file for it, which describes `project` and its main forms:
+
+```text
+$XDG_DATA_HOME/toolshed/entries/agent-projects.json
+```
+
+`XDG_DATA_HOME` counts when it holds an absolute path. Otherwise the folder is `~/.local/share`. Setup writes the file whether or not agent-toolshed is installed, and creates the folders that are missing.
+
+A later run updates the file when it is as setup wrote it. A file that was changed, or that setup did not write, stays as it is, and setup says so. If such a file already says the same, setup counts it as up to date and `--uninstall` leaves it. `script/setup --check` reports whether the file is up to date, missing, out of date or changed. It fails when the file is missing or out of date.
+
+`script/setup --uninstall` removes the file only when it is as setup wrote it. It removes the `entries` and `toolshed` folders only when setup made them and they are empty.
+
 ## Projects and vaults
 
 A vault is a folder that holds projects. A project is a folder at `<root>/<projectsDir>/<slug>/` with a charter file, `PROJECT.md`. Archived projects move to `<root>/<archiveDir>/<slug>/`. Only direct children of those two folders count as projects. A `PROJECT.md` deeper inside a project is never read as a project.

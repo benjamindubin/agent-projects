@@ -1,0 +1,30 @@
+{
+  "schema": "toolshed.declarations.v1",
+  "entries": [
+    {
+      "id": "project",
+      "kind": "cli",
+      "name": "Start projects, track tickets, find decisions",
+      "aliases": [
+        "start a new project",
+        "create a ticket",
+        "list the open tickets",
+        "claim or close a ticket",
+        "find an earlier decision",
+        "what did we decide about this",
+        "find which project owns a repository",
+        "find where to file a document in a project"
+      ],
+      "call": "project open SLUG; project new SLUG --key KEY --purpose TEXT; project ticket new SLUG --title TITLE; project ticket list SLUG; project decision search 'WORDS' [--project SLUG]; project path --repo OWNER/NAME; project path SLUG --class CLASS --name FILE",
+      "interface": "project COMMAND [options]",
+      "description": "Start and open projects kept as folders of Markdown files, create, list, claim and close their tickets, search filed decisions, find the project that lists a repository, and print where a document belongs in a project.",
+      "sideEffects": [
+        "Creates, changes, moves, renames and archives project folders, charters, tickets and filed records",
+        "Deletes run folders or decision files it has filed, when --delete-source is passed",
+        "Writes working state on this computer, such as the decision search index and the project a session opened",
+        "Sends commands over SSH to the computer that holds the projects, when set up that way",
+        "Sends the search query and decision text to a classifier, when one is configured"
+      ]
+    }
+  ]
+}

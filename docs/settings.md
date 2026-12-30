@@ -19,6 +19,7 @@ This page lists every setting `agent-projects` reads, where it reads them from, 
 | `PROJECTS_BIN_DIR`       | The folder `script/setup` links the six commands into                                                                                                                         |
 | `XDG_CONFIG_HOME`        | The base folder for the settings file when `PROJECTS_CONFIG` is unset                                                                                                         |
 | `XDG_STATE_HOME`         | The base folder for the state folder when `PROJECTS_STATE_DIR` is unset                                                                                                       |
+| `XDG_DATA_HOME`          | The base folder for [the entry for agent-toolshed](reference.md#the-entry-for-agent-toolshed). Used only when absolute. Default `~/.local/share`                              |
 | `PROJECTS_SETUP_ASK`     | Set to `1` to make `script/setup` ask its question without a terminal                                                                                                         |
 | `PROJECTS_CLASSIFIER_FD` | Inherited Unix stream socket descriptor used when `classifier.transport` is `"fd"`                                                                                            |
 | `PI_CODING_AGENT_DIR`    | Pi's folder, where setup links the skills. Default `~/.pi/agent`                                                                                                              |
@@ -28,7 +29,7 @@ This page lists every setting `agent-projects` reads, where it reads them from, 
 | `PI_SESSION_ID`          | The ID of the agent session that [`project open`](reference.md#project-open) records the project for                                                                          |
 | `PI_DELEGATED_RUN_*`     | Facts about a finished run, set by the program that calls `project-file-run`. See [the table of these variables](for-package-authors.md#environment)                          |
 
-A path that starts with `~/` expands to your home folder. This applies to every path inside the settings file and to the variables above that hold a path, except `SEARCH_BROKER_SOCKET` and the `PI_DELEGATED_RUN_*` variables.
+A path that starts with `~/` expands to your home folder. This applies to every path inside the settings file and to the variables above that hold a path, except `SEARCH_BROKER_SOCKET`, `XDG_DATA_HOME` and the `PI_DELEGATED_RUN_*` variables.
 
 A settings file that you name with `--config` or `PROJECTS_CONFIG` must exist. Commands exit with code `2` when it does not. The default file may be missing. `script/setup` can create the file at a named path.
 
