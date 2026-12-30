@@ -29,7 +29,9 @@ npm ci --omit=dev
 script/setup
 ```
 
-Setup links the commands into `$HOME/.local/bin` and the skills into the skills folders of Pi and Claude Code, if you use them. It also writes [a small file](docs/reference.md#the-entry-for-agent-toolshed) into your data folder, which tells other programs what `project` does. If that directory is not on your path, setup prints the line to add to your shell profile. Keep the clone where it is, because everything runs from there.
+Setup links the commands into `$HOME/.local/bin` and the skills into the skills folders of Pi and Claude Code, if you use them. If that directory is not on your path, setup prints the line to add to your shell profile. Keep the clone where it is, because everything runs from there.
+
+Setup also writes [a small file](docs/reference.md#the-entry-for-agent-toolshed) into your data folder. It tells other programs what `project` does.
 
 On a terminal, setup asks where projects, tickets and records should go.
 
