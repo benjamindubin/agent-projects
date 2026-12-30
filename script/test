@@ -1,0 +1,73 @@
+#!/bin/sh
+# Runs static checks beside unit, integration, and installed tests, then the lease worker-count
+# test alone, through the standard Node test pool (script/test-pool.mjs) according to
+# script/test-plan.json.
+set -eu
+
+# The pool deletes the folders it owns, so only this script names them.
+for arg in "$@"; do
+  case "$arg" in
+    --run-root | --run-root=* | --own | --own=*)
+      printf '%s: script/test sets --run-root and --own itself, so leave them out.\n' "$0" >&2
+      exit 2
+      ;;
+  esac
+done
+
+repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$repo_root"
+
+# Detect inherited SIGHUP ignore (for example under nohup) before setting setup traps.
+if (
+  exec >/dev/null 2>&1
+  sh -c 'kill -HUP $$'
+  s=$?
+  exit "$s"
+); then
+  export TEST_POOL_HUP_IGNORED=1
+fi
+
+run_root=$(mktemp -d "${TMPDIR:-/tmp}/projects-test.XXXXXX")
+setup_pids=""
+
+cleanup_setup() {
+  for pid in $setup_pids; do
+    kill -TERM "$pid" 2>/dev/null || true
+  done
+  for pid in $setup_pids; do
+    wait "$pid" 2>/dev/null || true
+  done
+  rm -rf "$run_root"
+}
+
+on_setup_stop() {
+  code=$1
+  trap - INT TERM HUP
+  cleanup_setup
+  exit "$code"
+}
+
+trap cleanup_setup EXIT
+trap 'on_setup_stop 130' INT
+trap 'on_setup_stop 143' TERM
+if [ "${TEST_POOL_HUP_IGNORED:-}" != "1" ]; then
+  trap 'on_setup_stop 129' HUP
+fi
+
+# When TEST_LEASE_CORES says how many cores this run may use, the test files that run at once
+# are that number times TEST_FILES_PER_CORE. This suite's files mostly wait on the disk, so it
+# runs two on each of those cores unless the caller sets another value.
+TEST_FILES_PER_CORE=${TEST_FILES_PER_CORE:-2}
+export TEST_FILES_PER_CORE
+
+# Verify the pool interpreter exists before exec (bash 3.2 with an EXIT trap turns a
+# failed exec into exit 0).
+if ! command -v node >/dev/null 2>&1; then
+  cleanup_setup
+  printf '%s: interpreter not found: node\n' "$0" >&2
+  exit 127
+fi
+
+# Clear setup traps immediately before handing over via exec.
+trap - INT TERM HUP EXIT
+exec node "$repo_root/script/test-pool.mjs" --run-root "$run_root" --own "$run_root" "$@"

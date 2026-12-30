@@ -1,0 +1,31 @@
+{
+  "name": "agent-projects",
+  "version": "1.0.0",
+  "description": "Gives each project one folder of Markdown files that you and your coding agents share: plans, tickets, decisions and handoffs.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": "^22.16.0 || >=24.0.0"
+  },
+  "bin": {
+    "project": "bin/project",
+    "project-record": "bin/project-record",
+    "project-file-decision": "bin/project-file-decision",
+    "project-file-run": "bin/project-file-run",
+    "project-file-review": "bin/project-file-review",
+    "project-rpc": "bin/project-rpc"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/benjamindubin/agent-projects.git"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@types/node": "22.20.5",
+    "typescript": "7.0.2"
+  }
+}

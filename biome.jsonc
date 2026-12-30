@@ -1,0 +1,6 @@
+{
+  "files": { "includes": ["**", "!!node_modules", "!!package-lock.json", "!!skills"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "linter": { "enabled": true },
+  "assist": { "enabled": true }
+}

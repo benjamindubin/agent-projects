@@ -1,0 +1,5 @@
+Upstream: https://github.com/mattpocock/skills
+Commit: c55ee46073ed923f86ce59a5eb3b6d895095d1b7
+Source-path: skills/engineering/to-spec
+License: MIT (see LICENSE)
+Local-adaptation: model-invoked, with a description that names when to load it; the spec is saved where `project path` puts specs, instead of the tracker setup; sources are read from the project's decisions, design records, glossary and plan map; every requirement is bound to its source and proposals are labeled; a table of callers and inputs, and a scenario table for stateful work; each module's code home is named; the saved spec is checked once against its sources; a spec approves no work; agents/openai.yaml omitted.

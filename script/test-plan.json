@@ -1,0 +1,96 @@
+{
+  "schema": "test-plan.v1",
+  "jobs": [
+    {
+      "name": "check-security",
+      "command": ["script/check", "security"],
+      "checker": true,
+      "cost": 20,
+      "env": {
+        "TEST_FILES_PER_CORE": "1"
+      }
+    },
+    {
+      "name": "check-dependencies",
+      "command": ["script/check", "dependencies"],
+      "checker": true,
+      "cost": 5,
+      "env": {
+        "TEST_FILES_PER_CORE": "1"
+      }
+    },
+    {
+      "name": "check-types",
+      "command": ["script/check", "types"],
+      "checker": true,
+      "cost": 4,
+      "env": {
+        "TEST_FILES_PER_CORE": "1"
+      }
+    },
+    {
+      "name": "check-lint",
+      "command": ["script/check", "lint"],
+      "checker": true,
+      "cost": 2,
+      "env": {
+        "TEST_FILES_PER_CORE": "1"
+      }
+    },
+    {
+      "name": "check-tables",
+      "command": ["script/check", "tables"],
+      "checker": true,
+      "cost": 2,
+      "env": {
+        "TEST_FILES_PER_CORE": "1"
+      }
+    },
+    {
+      "name": "check-shell",
+      "command": ["script/check", "shell"],
+      "checker": true,
+      "cost": 1,
+      "env": {
+        "TEST_FILES_PER_CORE": "1"
+      }
+    },
+    {
+      "name": "check-secrets",
+      "command": ["script/check", "secrets"],
+      "checker": true,
+      "cost": 2,
+      "env": {
+        "TEST_FILES_PER_CORE": "1"
+      }
+    },
+    {
+      "name": "unit",
+      "node-test": "test/unit/*.test.mjs"
+    },
+    {
+      "name": "integration",
+      "node-test": "test/integration/*.test.mjs"
+    },
+    {
+      "name": "installed",
+      "node-test": "test/installed/*.test.mjs"
+    },
+    {
+      "name": "lease",
+      "node-test": "test/lease/test-workers.test.mjs",
+      "after": [
+        "check-security",
+        "check-dependencies",
+        "check-types",
+        "check-lint",
+        "check-tables",
+        "check-shell",
+        "check-secrets",
+        "unit",
+        "integration",
+        "installed"
+      ]
+    }
+  ]
+}

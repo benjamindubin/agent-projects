@@ -1,0 +1,16 @@
+#!/bin/sh
+":" /*
+# The shell runs the lines up to exec. Node reads them as a comment and runs the lines after it.
+# An empty or relative entry of PATH means the current folder, which may hold a stranger's files. Keep only the absolute
+# entries, before the first program starts. Some Node versions warn at every start that their SQLite is experimental.
+folders=
+rest=${PATH-/usr/bin:/bin}:
+while [ -n "$rest" ]; do
+  case $rest in /*) folders=${folders:+$folders:}${rest%%:*} ;; esac
+  rest=${rest#*:}
+done
+export PATH="${folders:-/var/empty}"
+exec node --disable-warning=ExperimentalWarning "$0" "$@"
+*/;
+import { mainProject } from "../lib/cli.mjs";
+process.exitCode = await mainProject(process.argv.slice(2));

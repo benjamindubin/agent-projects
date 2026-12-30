@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+# An empty or relative entry of PATH means the current folder, which may hold a stranger's files. Keep only the absolute
+# entries, before the first program starts.
+folders=
+rest=${PATH-/usr/bin:/bin}:
+while [ -n "$rest" ]; do
+  case $rest in /*) folders=${folders:+$folders:}${rest%%:*} ;; esac
+  rest=${rest#*:}
+done
+export PATH="${folders:-/var/empty}"
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+NEED_DEPS=1
+for arg in "$@"; do
+  case "$arg" in
+    --check | --uninstall | --help | -h) NEED_DEPS=0 ;;
+  esac
+done
+
+if [ "$NEED_DEPS" -eq 1 ] && [ ! -d "$ROOT/node_modules/yaml" ] && [ -f "$ROOT/package-lock.json" ]; then
+  (cd "$ROOT" && npm ci --omit=dev --no-audit --no-fund >/dev/null)
+fi
+
+exec node "$ROOT/lib/setup.mjs" "$@"

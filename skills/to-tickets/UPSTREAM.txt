@@ -1,0 +1,5 @@
+Upstream: https://github.com/mattpocock/skills
+Commit: c55ee46073ed923f86ce59a5eb3b6d895095d1b7
+Source-path: skills/engineering/to-tickets
+License: MIT (see LICENSE)
+Local-adaptation: model-invoked, with a description that names when to load it; tickets are created with `project ticket new` in dependency order, with stable IDs, blocking edges, related decisions and retry-safe operation IDs, instead of the tracker setup and local scratch files; existing tickets are kept; open questions become blocking decision tickets; shared files and live state are noted; the agent chooses the split and asks only real decisions; agents/openai.yaml omitted.

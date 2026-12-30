@@ -1,0 +1,5 @@
+Upstream: https://github.com/mattpocock/skills
+Commit: c55ee46073ed923f86ce59a5eb3b6d895095d1b7
+Source-path: skills/engineering/grill-with-docs
+License: MIT (see LICENSE)
+Local-adaptation: the grilling and domain-modeling skills are loaded by name instead of through one tool's Skill tool; terms, design records and questions go to the project's own folders; a completion condition added; still started only by the user; agents/openai.yaml omitted.

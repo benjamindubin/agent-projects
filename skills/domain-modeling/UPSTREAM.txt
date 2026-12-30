@@ -1,0 +1,5 @@
+Upstream: https://github.com/mattpocock/skills
+Commit: c55ee46073ed923f86ce59a5eb3b6d895095d1b7
+Source-path: skills/engineering/domain-modeling
+License: MIT (see LICENSE)
+Local-adaptation: description rewritten to name when to load it; meanings are settled from the glossary, the code and the user's decisions, or stay unresolved; terms go to the project's CONTEXT.md, one line each with an example, instead of a repository-root CONTEXT.md and a context map; design records are one file per choice at the path that `project path --class design` prints, superseded instead of rewritten, instead of docs/adr with sequence numbers; agents/openai.yaml omitted.

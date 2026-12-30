@@ -1,0 +1,5 @@
+Upstream: https://github.com/mattpocock/skills
+Commit: c55ee46073ed923f86ce59a5eb3b6d895095d1b7
+Source-path: skills/productivity/grilling
+License: MIT (see LICENSE)
+Local-adaptation: description rewritten to name when to load it; rounds keep the frontier but ask only real decisions, grouped by topic, each with its choices, their effects and a recommendation; decisions already filed are read first; questions go through a question form when one is available; facts are looked up without holding up the other questions; rules added on quoting existing behavior, layout questions and code homes; the round template with emoji markers removed; agents/openai.yaml omitted.

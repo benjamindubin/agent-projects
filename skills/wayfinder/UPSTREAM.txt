@@ -1,0 +1,5 @@
+Upstream: https://github.com/mattpocock/skills
+Commit: c55ee46073ed923f86ce59a5eb3b6d895095d1b7
+Source-path: skills/engineering/wayfinder
+License: MIT (see LICENSE)
+Local-adaptation: the map is one dated file at the path that `project path --class map` prints, instead of a labeled issue with child issues; tickets are decision tickets created, claimed and closed with the `project` command; research and prototype tickets use such a skill when one is installed; tasks are done by the agent wherever it can, and no credential is recorded; the user's answers land in the decisions folder; agents/openai.yaml omitted.

@@ -1,0 +1,97 @@
+#!/bin/sh
+# Static checks, run by script/test beside the tests: format and lint (Biome), types (TypeScript, strict, through
+# JSDoc), docs-tables parity, shell scripts (shellcheck and shfmt), secrets (gitleaks), code security (Semgrep), and
+# known dependency vulnerabilities (osv-scanner). `script/check NAME` runs one checker, `script/check --list` names
+# them, and `script/check` alone runs every checker in order. With CHECK_REQUIRE_ALL=1, a missing
+# checker fails.
+set -e
+cd "$(dirname "$0")/.."
+# The absolute path of this script, so the run-every-checker loop can call it again after the cd.
+self="$(pwd -P)/script/check"
+# When TEST_LEASE_CORES limits the cores of this run, the docs-tables test and the code scan use no more workers than
+# script/test-workers prints. The scan never takes more than two files at a time, unless CHECK_SEMGREP_JOBS says so.
+workers=$(script/test-workers)
+
+checkers="lint types tables shell secrets security dependencies"
+
+have() {
+  command -v "$1" >/dev/null 2>&1 && return 0
+  if [ "${CHECK_REQUIRE_ALL:-}" = 1 ]; then
+    echo "check: $1 is not installed, and CHECK_REQUIRE_ALL=1 requires every checker" >&2
+    exit 1
+  fi
+  echo "check: skipped: $1 not installed"
+  return 1
+}
+
+check() {
+  case "$1" in
+    lint)
+      echo "check: format and lint"
+      node_modules/.bin/biome ci --error-on-warnings
+      ;;
+    types)
+      echo "check: types"
+      node_modules/.bin/tsc -p tsconfig.json
+      ;;
+    tables)
+      echo "check: tables match the code"
+      if ! tables="$(node --test --test-timeout=300000 ${workers:+"--test-concurrency=$workers"} test/unit/docs-tables.test.mjs 2>&1)"; then
+        echo "$tables" >&2
+        exit 1
+      fi
+      ;;
+    shell)
+      # Every script but the Node and JSON ones.
+      shell_files=
+      for file in script/*; do
+        case "$file" in
+          *.mjs | *.json) ;;
+          *) shell_files="$shell_files $file" ;;
+        esac
+      done
+      echo "check: shell scripts"
+      # shellcheck disable=SC2086
+      if have shellcheck; then shellcheck $shell_files; fi
+      # shellcheck disable=SC2086
+      if have shfmt; then shfmt -d -i 2 -ci $shell_files; fi
+      ;;
+    secrets)
+      echo "check: secrets"
+      if have gitleaks; then gitleaks dir . --no-banner --redact --log-level warn; fi
+      ;;
+    security)
+      echo "check: code security"
+      if [ "$workers" = 1 ]; then
+        CHECK_SEMGREP_JOBS="${CHECK_SEMGREP_JOBS:-1}" script/scan-code
+      else
+        script/scan-code
+      fi
+      ;;
+    dependencies)
+      echo "check: dependency vulnerabilities"
+      if have osv-scanner; then
+        osv-scanner scan --lockfile=package-lock.json
+      fi
+      ;;
+    *)
+      echo "check: no checker named $1. script/check --list names them." >&2
+      exit 2
+      ;;
+  esac
+}
+
+case "${1:-}" in
+  --list)
+    for checker in $checkers; do echo "$checker"; done
+    ;;
+  "")
+    # Each checker runs in its own invocation, so one failure does not stop the others.
+    status=0
+    for checker in $checkers; do "$self" "$checker" || status=1; done
+    exit "$status"
+    ;;
+  *)
+    check "$1"
+    ;;
+esac

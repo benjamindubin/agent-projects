@@ -1,0 +1,515 @@
+{
+  "schema": "badaios.repo.v1",
+  "name": "agent-projects",
+  "description": "Gives each project one folder of Markdown files that you and your coding agents share: plans, tickets, decisions and handoffs.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "visibility": "public",
+  "badaios_settings": "none",
+  "needs": [
+    {
+      "name": "node",
+      "min": "22.16.0",
+      "origin": "third-party",
+      "use": "runs all commands, OS-released SQLite locks, tests, and checks; version 23 is not supported"
+    },
+    {
+      "name": "python3",
+      "min": "3.9.0",
+      "origin": "third-party",
+      "use": "runs the descriptor-relative decision reader and file-lease helper"
+    },
+    {
+      "name": "git",
+      "min": "2.30.0",
+      "origin": "third-party",
+      "use": "optional: resolves worktree repository roots for folderMap routing"
+    },
+    {
+      "name": "openssh",
+      "min": "8.0",
+      "origin": "third-party",
+      "use": "optional: connects remote clients to project-rpc in SSH transport mode"
+    },
+    {
+      "name": "gitleaks",
+      "min": "8.30.1",
+      "origin": "third-party",
+      "use": "development only: the secret scan in script/check"
+    },
+    {
+      "name": "semgrep",
+      "min": "1.184.0",
+      "origin": "third-party",
+      "use": "development only: the code security scan in script/check"
+    },
+    {
+      "name": "curl",
+      "min": "7.10",
+      "origin": "third-party",
+      "use": "development only: downloads Semgrep's rule packs (script/scan-code)"
+    },
+    {
+      "name": "osv-scanner",
+      "min": "2.7.0",
+      "origin": "third-party",
+      "use": "development only: the dependency vulnerability scan in script/check"
+    },
+    {
+      "name": "shellcheck",
+      "min": "0.11.0",
+      "origin": "third-party",
+      "use": "development only: the shell script lint in script/check"
+    },
+    {
+      "name": "shfmt",
+      "min": "3.14.1",
+      "origin": "third-party",
+      "use": "development only: the shell script format check in script/check"
+    }
+  ],
+  "commands": [
+    {
+      "name": "project",
+      "does": "creates and inspects projects, updates charter frontmatter, manages locked tickets, archives projects, reconciles backlogs, and recovers interrupted operations",
+      "options": ["--help", "-h", "--json", "--config", "--state-dir", "--version"],
+      "subcommands": [
+        {
+          "name": "list",
+          "does": "lists projects, with archived projects on request",
+          "options": ["--vault", "--archived"],
+          "subcommands": []
+        },
+        {
+          "name": "show",
+          "does": "prints a project's charter as JSON",
+          "options": ["--vault"],
+          "subcommands": []
+        },
+        {
+          "name": "open",
+          "does": "shows a project's location, status, open ticket count, decision count, and latest handoff",
+          "options": ["--vault"],
+          "subcommands": []
+        },
+        {
+          "name": "new",
+          "does": "creates a project folder and its charter",
+          "options": [
+            "--vault",
+            "--key",
+            "--project-id",
+            "--status",
+            "--owner",
+            "--purpose",
+            "--repo",
+            "--code-path",
+            "--op-id"
+          ],
+          "subcommands": []
+        },
+        {
+          "name": "path",
+          "does": "prints where a file or folder belongs in a project, found by its name or by a repository its charter lists",
+          "options": ["--vault", "--class", "--name", "--repo"],
+          "subcommands": []
+        },
+        {
+          "name": "check",
+          "does": "reports duplicate IDs, charter problems, seal failures, and pending work without writing files",
+          "options": ["--vault"],
+          "subcommands": []
+        },
+        {
+          "name": "archive",
+          "does": "moves a project into its vault's archive and marks it archived",
+          "options": ["--vault", "--reason", "--op-id"],
+          "subcommands": []
+        },
+        {
+          "name": "rename",
+          "does": "renames an active project folder, records the old slug as an alias, and rewrites active relative Markdown links",
+          "options": ["--vault", "--key", "--op-id"],
+          "subcommands": []
+        },
+        {
+          "name": "move",
+          "does": "moves one ticket, decision, filed run, document, or evidence entry to another active project in the same vault and leaves a trace at the old place",
+          "options": ["--to", "--from", "--vault", "--dry-run", "--op-id"],
+          "subcommands": []
+        },
+        {
+          "name": "unassigned",
+          "does": "inspects and assigns items in the unassigned inbox",
+          "options": [],
+          "subcommands": [
+            {
+              "name": "list",
+              "does": "lists runs, decisions, and reviews in the unassigned inbox",
+              "options": ["--bucket"],
+              "subcommands": []
+            },
+            {
+              "name": "assign",
+              "does": "moves a run, decision, or review from the unassigned inbox into an active project",
+              "options": ["--project", "--vault", "--bucket", "--kind", "--producer", "--op-id"],
+              "subcommands": []
+            }
+          ]
+        },
+        {
+          "name": "charter",
+          "does": "manages project charter fields",
+          "options": [],
+          "subcommands": [
+            {
+              "name": "set",
+              "does": "updates fields in a project's charter",
+              "options": [
+                "--vault",
+                "--key",
+                "--force-key",
+                "--project-id",
+                "--generate-project-id",
+                "--force-project-id",
+                "--status",
+                "--owner",
+                "--purpose",
+                "--repo",
+                "--code-path",
+                "--add-knowledge-pointer",
+                "--remove-knowledge-pointer",
+                "--add-related",
+                "--remove-related",
+                "--add-alias",
+                "--remove-alias",
+                "--add-repo",
+                "--remove-repo",
+                "--op-id"
+              ],
+              "subcommands": []
+            }
+          ]
+        },
+        {
+          "name": "ticket",
+          "does": "manages project tickets",
+          "options": [],
+          "subcommands": [
+            {
+              "name": "new",
+              "does": "creates a numbered ticket in a project",
+              "options": [
+                "--vault",
+                "--title",
+                "--kind",
+                "--body",
+                "--body-file",
+                "--owner",
+                "--priority",
+                "--blocked-by",
+                "--related-decision",
+                "--op-id"
+              ],
+              "subcommands": []
+            },
+            {
+              "name": "list",
+              "does": "lists tickets by project, vault, or status",
+              "options": ["--vault", "--status", "--archived"],
+              "subcommands": []
+            },
+            {
+              "name": "claim",
+              "does": "takes ownership of a ticket and updates its status",
+              "options": ["--owner", "--status", "--force", "--op-id"],
+              "subcommands": []
+            },
+            {
+              "name": "close",
+              "does": "sets a ticket's closing status and records its resolution",
+              "options": ["--status", "--resolution", "--no-move", "--force", "--op-id"],
+              "subcommands": []
+            }
+          ]
+        },
+        {
+          "name": "decision",
+          "does": "searches, lists, and displays filed project decisions without writing inside any vault",
+          "options": [],
+          "subcommands": [
+            {
+              "name": "search",
+              "does": "searches verified decisions in one vault by keyword, decision ID, or meaning",
+              "options": [
+                "--vault",
+                "--project",
+                "--archived",
+                "--since",
+                "--until",
+                "--work",
+                "--sort",
+                "--limit",
+                "--semantic",
+                "--keyword",
+                "--deep"
+              ],
+              "subcommands": []
+            },
+            {
+              "name": "list",
+              "does": "lists verified decisions in one vault sorted newest first",
+              "options": ["--vault", "--project", "--archived", "--since", "--until", "--work", "--limit"],
+              "subcommands": []
+            },
+            {
+              "name": "show",
+              "does": "shows one verified decision record by ID or file key",
+              "options": ["--vault", "--raw"],
+              "subcommands": []
+            }
+          ]
+        },
+        {
+          "name": "extract-run",
+          "does": "restores a filed run to an output folder",
+          "options": ["--to", "--force"],
+          "subcommands": []
+        },
+        {
+          "name": "rebuild-run-index",
+          "does": "rebuilds a project's run index from verified filed runs",
+          "options": ["--vault", "--op-id"],
+          "subcommands": []
+        },
+        {
+          "name": "recover-ops",
+          "does": "resumes interrupted canonical writes from their journals",
+          "options": ["--op-id"],
+          "subcommands": []
+        },
+        {
+          "name": "recover-runs",
+          "does": "resumes interrupted run filing and source cleanup",
+          "options": [],
+          "subcommands": []
+        },
+        {
+          "name": "reconcile-decisions",
+          "does": "previews or files a backlog of decision records",
+          "options": ["--source-dir", "--dry-run", "--apply", "--delete-source", "--origin-cwd"],
+          "subcommands": []
+        },
+        {
+          "name": "reconcile-runs",
+          "does": "previews or files a backlog of run folders",
+          "options": [
+            "--source-dir",
+            "--dry-run",
+            "--apply",
+            "--delete-source",
+            "--origin-cwd",
+            "--project",
+            "--vault"
+          ],
+          "subcommands": []
+        }
+      ]
+    },
+    {
+      "name": "project-record",
+      "does": "logs, resolves, and lists operational errors and non-blocking carries directly as Markdown records",
+      "options": ["--help", "-h", "--json", "--config", "--state-dir"],
+      "subcommands": [
+        {
+          "name": "error",
+          "does": "logs an observed operational error",
+          "options": ["--title", "--body", "--project", "--source", "--severity", "--evidence", "--id", "--op-id"],
+          "subcommands": []
+        },
+        {
+          "name": "carry",
+          "does": "logs a finding that does not block current work",
+          "options": [
+            "--title",
+            "--body",
+            "--project",
+            "--source",
+            "--severity",
+            "--evidence",
+            "--id",
+            "--op-id",
+            "--dedup-key"
+          ],
+          "subcommands": []
+        },
+        {
+          "name": "resolve",
+          "does": "updates the status, resolution, or evidence for an error or carry",
+          "options": ["--status", "--resolution", "--evidence", "--op-id"],
+          "subcommands": []
+        },
+        {
+          "name": "list",
+          "does": "lists errors and carries by kind, status, or project",
+          "options": ["--kind", "--status", "--project"],
+          "subcommands": []
+        }
+      ]
+    },
+    {
+      "name": "project-file-decision",
+      "does": "internal producer callback for decision filing contracts; validates, routes, writes or appends interpretations, and returns a canonical readback receipt",
+      "options": [],
+      "subcommands": []
+    },
+    {
+      "name": "project-file-run",
+      "does": "internal producer callback for delegated run folders; verifies host-owned origin attestation, commits losslessly, updates run indexes, and runs quarantine-planned source cleanup",
+      "options": [],
+      "subcommands": []
+    },
+    {
+      "name": "project-file-review",
+      "does": "internal producer callback for code review filing; routes by the repository a charter names, writes the report once, and returns a canonical readback receipt",
+      "options": [],
+      "subcommands": []
+    },
+    {
+      "name": "project-rpc",
+      "does": "internal canonical-host SSH RPC endpoint invoked only by remote clients in SSH transport mode",
+      "options": ["--help", "-h", "--config", "--state-dir"],
+      "subcommands": []
+    }
+  ],
+  "pi_tools": [],
+  "slash_commands": [],
+  "preferences": [
+    {
+      "name": "transport",
+      "default": "{\"mode\":\"local\"}",
+      "where": "settings.json"
+    },
+    {
+      "name": "defaultVault",
+      "default": "\"default\"",
+      "where": "settings.json"
+    },
+    {
+      "name": "recordsVault",
+      "default": "\"default\"",
+      "where": "settings.json"
+    },
+    {
+      "name": "unassignedRoot",
+      "default": "null",
+      "where": "settings.json"
+    },
+    {
+      "name": "hostRecoveryRoots",
+      "default": "[]",
+      "where": "settings.json"
+    },
+    {
+      "name": "charterSchemas",
+      "default": "[{\"schema\":\"projects.charter.v1\"}]",
+      "where": "settings.json"
+    },
+    {
+      "name": "defaultCharterSchema",
+      "default": "{\"schema\":\"projects.charter.v1\"}",
+      "where": "settings.json"
+    },
+    {
+      "name": "defaultTicketSchema",
+      "default": "{\"schema\":\"projects.ticket.v1\"}",
+      "where": "settings.json"
+    },
+    {
+      "name": "moveClosedTickets",
+      "default": "true",
+      "where": "settings.json"
+    },
+    {
+      "name": "decisionParser",
+      "default": "{\"ownerAnswerHeadings\":[],\"questionHeadings\":[],\"interpretationHeadings\":[]}",
+      "where": "settings.json"
+    },
+    {
+      "name": "defaultLimit",
+      "default": "20",
+      "where": "settings.json"
+    },
+    {
+      "name": "listDefaultLimit",
+      "default": "50",
+      "where": "settings.json"
+    },
+    {
+      "name": "maxLimit",
+      "default": "100",
+      "where": "settings.json"
+    },
+    {
+      "name": "recencyTieBand",
+      "default": "0.05",
+      "where": "settings.json"
+    },
+    {
+      "name": "snippetMaxChars",
+      "default": "240",
+      "where": "settings.json"
+    },
+    {
+      "name": "maxAmendmentDepth",
+      "default": "16",
+      "where": "settings.json"
+    },
+    {
+      "name": "indexOpenMaxRetries",
+      "default": "5",
+      "where": "settings.json"
+    },
+    {
+      "name": "reservedDirDenyUsers",
+      "default": "[]",
+      "where": "settings.json"
+    },
+    {
+      "name": "repositoryOwners",
+      "default": "[]",
+      "where": "settings.json"
+    },
+    {
+      "name": "classifier",
+      "default": "null",
+      "where": "settings.json"
+    },
+    {
+      "name": "vaults",
+      "default": "{}",
+      "where": "settings.json"
+    },
+    {
+      "name": "folderMap",
+      "default": "[]",
+      "where": "settings.json"
+    },
+    {
+      "name": "remote",
+      "default": "null",
+      "where": "settings.json"
+    },
+    {
+      "name": "agentSkills",
+      "default": "true",
+      "where": "settings.json"
+    }
+  ],
+  "secrets": [],
+  "owner_steps": [],
+  "hooks": [],
+  "jobs": [],
+  "setup": "script/setup",
+  "test": "script/test"
+}
