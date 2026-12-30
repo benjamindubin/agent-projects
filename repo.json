@@ -2,7 +2,7 @@
   "schema": "badaios.repo.v1",
   "name": "agent-projects",
   "description": "Gives each project one folder of Markdown files that you and your coding agents share: plans, tickets, decisions and handoffs.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "visibility": "public",
   "badaios_settings": "none",

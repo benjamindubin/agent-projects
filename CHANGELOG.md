@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.0] - 2026-12-30
 
 - `script/setup` writes an entry that lets agent-toolshed find `project`, updates it on later runs, and removes it on `--uninstall`. A changed file stays as it is.
 - The `project` skill says how to find an earlier decision with `project decision search`.

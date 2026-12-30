@@ -8,7 +8,7 @@ agent-projects gives each project one folder of plain Markdown files, with a pla
 
 Several agents can work in the same folders at once. Each ticket ID is given out once, an agent that wants a taken ticket is told so, and a write that a crash interrupted can be finished later. The files stay yours: use any editor, and Git if you like.
 
-It comes with eight [skills](#the-skills) that teach two coding agents, [Pi](https://pi.dev) and [Claude Code](https://claude.com/claude-code), to use it, from questioning a plan to leaving a handoff for the next session.
+It comes with eight [skills](#the-skills) that teach two coding agents, [Pi](https://pi.dev) and [Claude Code](https://claude.com/claude-code), to use it, from questioning a plan to leaving a handoff.
 
 ## What it needs
 
@@ -47,7 +47,7 @@ When setup succeeds, it prints a line like this, which ends with your answer, ca
 Installed 6 command links in /home/sam/.local/bin. Active backend: cwd (default current working directory).
 ```
 
-To change the answer later, run `script/setup --reconfigure`. Setup then keeps a copy of the old settings beside the new ones and prints its path. Going back to `cwd` removes the settings file, unless you turned the skills off: then a file with only that choice stays. Several folders at once, and a map from your code folders to their projects, are in [settings](docs/settings.md).
+To change the answer later, run `script/setup --reconfigure`. Setup then keeps a copy of the old settings beside the new ones and prints its path. Going back to `cwd` removes the settings file, unless you turned the skills off: then it keeps only that choice. Several folders at once, and a map from your code folders to their projects, are in [settings](docs/settings.md).
 
 The options and the reference call a folder that holds projects a **vault**. A vault has a [kind](docs/settings.md#vaults), which sets what else may be in it. The default, `generic`, allows anything.
 
@@ -72,7 +72,7 @@ The options and the reference call a folder that holds projects a **vault**. A v
 
 ## Use
 
-In Pi or Claude Code, start a new session and tell the agent what you want to work on:
+In a new Pi or Claude Code session, tell the agent what you want to work on:
 
 ```text
 Start a project for my garden app. It should tell me which plants need water.
@@ -80,7 +80,7 @@ Start a project for my garden app. It should tell me which plants need water.
 
 The `project` skill has the agent look for an existing project first. If there is none, it creates one, and may first ask you about the name. Later sessions can open it, list its tickets, read the newest handoff, and go on.
 
-A project is a folder. `PROJECT.md`, its **charter**, says what the project is for. These are the main places for the rest, and the reference shows [the full layout](docs/reference.md#projects-and-vaults):
+A project is a folder. `PROJECT.md`, its **charter**, says what the project is for. These are the main places for the rest ([full layout](docs/reference.md#projects-and-vaults)):
 
 ```text
 projects/garden-app/
@@ -163,13 +163,13 @@ The last line is for agents. Pi gives each session an ID, and a program that fil
 
 `project decision search 'how do we route retries?'` finds decisions by their words, or by meaning when you add a [classifier](docs/settings.md#decision-classifier), a small model that picks one of many options. If the classifier is busy or does not answer, the search says so and goes on with words.
 
-Programs can file their results into a project by themselves: a decision you gave in a form, a **run** (the folder that a subagent leaves behind), or a code review. When no project can be confirmed, the item goes to an inbox instead of to a guess, and `project unassigned list` shows it. [For package authors](docs/for-package-authors.md) describes the formats.
+Programs can file their results into a project by themselves: a decision you gave in a form, a **run** (the folder that a subagent leaves behind), or a code review. Without a confirmed project, the item goes to an inbox, which `project unassigned list` shows. [For package authors](docs/for-package-authors.md) describes the formats.
 
 Every option, rule and exit code is in the [command reference](docs/reference.md).
 
 ### The skills
 
-A skill is a page of instructions that an agent loads when the work calls for it.
+A skill is a page of instructions that an agent loads when needed.
 
 | Skill             | What it does                                                |
 | ----------------- | ----------------------------------------------------------- |
@@ -193,7 +193,7 @@ npm ci
 script/test
 ```
 
-The tests run beside the format, lint, type and security checks. `script/check` skips a checker that is not installed. On macOS, run the tests outside a sandbox, because one of them starts its own. The [reference](docs/reference.md#tests) names useful settings.
+Format, lint, type and security checks run beside the tests, except for checkers you have not installed. On macOS, run the tests outside a sandbox, because one starts its own. The [reference](docs/reference.md#tests) names useful settings.
 
 ## Uninstall
 
@@ -203,7 +203,7 @@ script/setup --uninstall
 
 This removes the links to the commands and the skills that setup made, and the entry file unless it was changed. Your projects, your settings file and the state folder stay. Delete the clone to finish. If setup finds a link and cannot tell whether it made it, it stops and removes nothing.
 
-To remove the settings file and the state folder too, find them under [Where files live](docs/settings.md#where-files-live) and delete them. Earlier settings lie beside the settings file, or the file it links to, as `settings.json.before-` with a date and time. By default, the state folder also holds the inbox, in `unassigned/`. First move out anything there that you want to keep.
+To remove the settings file and the state folder too, find them under [Where files live](docs/settings.md#where-files-live) and delete them. Earlier settings lie beside the settings file, or the file it links to, as `settings.json.before-` with a date and time. By default, the state folder also holds the inbox, in `unassigned/`: first move out what you want to keep.
 
 ## Works well with
 
@@ -211,3 +211,4 @@ These packages work beside agent-projects. Each is optional: agent-projects need
 
 - [home-repo-template](https://github.com/benjamindubin/home-repo-template) creates a home repository for the Pi coding agent, with instructions, skills and pointers to your other repositories. Sessions that start there can use `project` and its skills.
 - [agent-toolshed](https://github.com/benjamindubin/agent-toolshed) helps agents find the right tool for a job among your programs. It finds `project` without an entry from you.
+- [pi-decisions](https://github.com/benjamindubin/pi-decisions) asks you one question at a time in Pi and files exactly what you picked or typed. It can file each decision into the project it belongs to.
