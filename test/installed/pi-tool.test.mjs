@@ -1,6 +1,16 @@
 // script/setup and the Pi tool decision_search: added to Pi with Pi's own command, and only our own taken out again.
 import assert from "node:assert/strict";
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -35,7 +45,9 @@ function makeHome(t, { pi = true, folder = true } = {}) {
   }
   // Without the Pi of this computer.
   const path = (process.env.PATH ?? "").split(delimiter).filter((one) => !existsSync(join(one, "pi")));
-  const PATH = [programs, dirname(process.execPath), ...path].join(delimiter);
+  // Pi can stand beside node, so node comes in by a link of its own.
+  symlinkSync(process.execPath, join(programs, "node"));
+  const PATH = [programs, ...path].join(delimiter);
   /** @param {string[]} args @param {{ code?: number, root?: string, env?: NodeJS.ProcessEnv }} [want] */
   const setup = async (args, { code = 0, root = REPO, env = {} } = {}) => {
     const run = await runCommand(join(root, "script/setup"), args, {
@@ -48,6 +60,7 @@ function makeHome(t, { pi = true, folder = true } = {}) {
   return {
     home,
     setup,
+    settings,
     /** @param {unknown[]} packages */
     write: (packages) => writeFileSync(settings, JSON.stringify({ theme: "x", packages })),
     packages: () => (existsSync(settings) ? (JSON.parse(readFileSync(settings, "utf8")).packages ?? []) : null),
@@ -125,6 +138,29 @@ it("does nothing for a person without Pi", async (t) => {
 it("says how to add the tool when there is no command pi", async (t) => {
   const h = makeHome(t, { pi: false });
   const said = await h.setup(["--backend", "cwd"]);
-  assert.ok(said.includes(`pi install '${REPO}'`), said);
+  assert.match(said, /Put pi on your PATH, then run script\/setup again/);
   assert.equal(h.packages(), null);
+});
+
+it("keeps the entry when the person turned the tool off after setup added it", async (t) => {
+  const h = makeHome(t);
+  await h.setup(["--backend", "cwd"]);
+  const own = [{ source: REPO, extensions: [] }];
+  h.write(own);
+  await h.setup([]);
+  await h.setup(["--skills", "off"]);
+  await h.setup(["--check"]);
+  await h.setup(["--skills", "on"]);
+  await h.setup(["--uninstall"]);
+  assert.deepEqual([h.packages(), h.changes()], [own, ["install"]]);
+});
+
+it("leaves the same entry in the settings of another Pi folder", async (t) => {
+  const h = makeHome(t);
+  await h.setup(["--backend", "cwd"]);
+  const other = join(h.home, "other-pi");
+  mkdirSync(other);
+  writeFileSync(join(other, "settings.json"), JSON.stringify({ packages: [REPO] }));
+  await h.setup(["--uninstall"], { env: { PI_CODING_AGENT_DIR: other } });
+  assert.deepEqual(h.changes(), ["install"]);
 });

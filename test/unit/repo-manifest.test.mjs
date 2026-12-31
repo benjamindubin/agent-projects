@@ -117,7 +117,7 @@ describe("repository CLI capabilities", () => {
     assert.deepEqual([...manifest.preferences].sort(byName), expected.sort(byName));
   });
 
-  it("declares no Pi tools or slash commands", () => {
+  it("declares the Pi tools that the extension registers, and no slash commands", () => {
     /** @type {string[]} */
     const tools = [];
     piTool({ events: { on() {} }, registerTool: (/** @type {{ name: string }} */ { name }) => tools.push(name) }, {});

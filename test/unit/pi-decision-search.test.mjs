@@ -88,11 +88,15 @@ it("stops the command when the call is canceled", async (t) => {
   chmodSync(program, 0o755);
   const h = makeHome(t, { passageSearch: { command: [program], vaultPlaces: { main: "system" } } });
   const controller = new AbortController();
-  const watcher = watch(root);
   const call = h.call({ query: "x" }, controller.signal);
   const failed = assert.rejects(call);
-  while (!existsSync(started) || readFileSync(started, "utf8") === "") await once(watcher, "change");
-  watcher.close();
+  const watcher = watch(root);
+  t.after(() => watcher.close());
+  const running = async () => {
+    while (!existsSync(started) || readFileSync(started, "utf8") === "") await once(watcher, "change");
+  };
+  // A command that ends before the search has started has failed, and the test shows its words.
+  await Promise.race([running(), call.then(() => assert.fail("it answered before the cancel"))]);
   controller.abort();
   await failed;
   assert.throws(() => process.kill(Number(readFileSync(started, "utf8")), 0), { code: "ESRCH" });

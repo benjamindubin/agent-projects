@@ -429,9 +429,11 @@ project decision search <query> [--semantic | --keyword] [--deep] [--vault V] [-
                         [--until YYYY-MM-DD] [--work ID] [--sort relevance|recent] [--limit N]
 ```
 
-Finds verified decisions in one vault. Pass the query as one argument. Prose terms match by word stem, while identifiers such as `queue-worker` match as whole tokens. All query terms must match, except that common words, such as "how" and "do", are left out when the query has other words or an identifier. A query consisting solely of a decision ID finds records with that ID, not records that mention it. The same project, date, work, and archive filters as `project decision list` apply.
+Finds verified decisions in every vault of the settings, or in the one that `--vault` names. Pass the query as one argument. Prose terms match by word stem, while identifiers such as `queue-worker` match as whole tokens. All query terms must match, except that common words, such as "how" and "do", are left out when the query has other words or an identifier. A query consisting solely of a decision ID finds records with that ID, not records that mention it. The same project, date, work, and archive filters as `project decision list` apply.
 
 Search asks the [passage search](settings.md#passage-search) when the settings name one, and otherwise the [classifier](settings.md#decision-classifier) when one is configured. Use `--keyword` to force keyword search. `--semantic` asks for a search by meaning, which is the passage search or else the classifier. `--semantic --deep` always uses the classifier. An exact decision ID always uses the index.
+
+Without `--vault`, the passage search gets one question for all vaults and ranks their decisions together. The classifier and the keyword search look at each vault by itself, and the results are put in order by their scores. With `--project`, only the vaults that have such a project count. A vault that cannot be read is named in a warning, and the others still answer. In relay mode, the relay decides which vault it searches.
 
 The passage search is another program. Its hits keep its order, and `--sort recent` puts the newest first instead. When their best score is below `passageSearch.weakScore`, the results begin with a note that perhaps no decision fits.
 

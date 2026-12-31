@@ -145,7 +145,7 @@ The last line is for agents. Pi gives each session an ID, and a program that fil
 | `project ticket list`                                      | Lists tickets                                                                                                     |
 | `project ticket claim <id>`                                | Marks a ticket in progress, after checking its blockers                                                           |
 | `project ticket close <id>`                                | Closes a ticket and moves it to `tickets/done/`                                                                   |
-| `project decision search <query>`                          | Finds filed decisions by keyword, decision ID, or meaning within one vault                                        |
+| `project decision search <query>`                          | Finds filed decisions by keyword, decision ID, or meaning                                                         |
 | `project decision list`                                    | Lists filed decisions in one vault, newest first                                                                  |
 | `project decision show <id>`                               | Shows one filed decision by ID or file key                                                                        |
 | `project extract-run <dir> --to <dir>`                     | Rebuilds a filed run folder with its original names                                                               |

@@ -21,7 +21,7 @@ Name the project's slug, and the ticket ID when there is one, in every brief, la
 
 1. Run `project open <id>`. It prints the project's status, key, project ID, folder, number of open tickets and decisions, and newest handoff. `project ticket list <id>` lists the tickets.
 2. Read the project's `AGENTS.md` and `PROJECT.md`. A missing charter field means unknown, not permission.
-3. Read the newest handoff, then the user's decisions and the design records that bear on the work. A settled decision stays settled. To find an earlier one, run `project decision search "<a few words>"`; it searches one vault, which `--vault <name>` picks, and `--project <id>` limits it to one project.
+3. Read the newest handoff, then the user's decisions and the design records that bear on the work. A settled decision stays settled. To find an earlier one, run `project decision search "<a few words>"`; it searches every vault, `--vault <name>` limits it to one, and `--project <id>` limits it to one project.
 4. Read plans, specs and evidence as the work needs them. `evidence/reviews/` holds the reports of past code reviews: read the ones that touch your change.
 
 ## Create a project only when the work needs one
