@@ -179,11 +179,13 @@ it("asks for more only while no vault has a decision that a filter lets through"
 
 it("shows a newer decision only when it changes one that is shown", async (t) => {
   const h = setup(t);
-  const id = (/** @type {string} */ last) => `decision_id: "dec-00000000000${last}"\ndate: "2026-0${last}-01"`;
-  h.decision("main", "alpha", "Color one", 0.9, id("1"));
-  h.decision("main", "alpha", "Color after one", 0.1, `${id("2")}\namends: ["dec-000000000001"]`);
-  h.decision("home", "beta", "Color three", 0.2, id("3"));
-  h.decision("home", "beta", "Color after three", 0.05, `${id("4")}\namends: ["dec-000000000003"]`);
+  const dec = (/** @type {string} */ letter) => `dec-${letter.repeat(12)}`;
+  const id = (/** @type {string} */ letter, /** @type {number} */ month) =>
+    `decision_id: "${dec(letter)}"\ndate: "2026-0${month}-01"`;
+  h.decision("main", "alpha", "Color one", 0.9, id("a", 1));
+  h.decision("main", "alpha", "Color after one", 0.1, `${id("b", 2)}\namends: ["${dec("a")}"]`);
+  h.decision("home", "beta", "Color three", 0.2, id("c", 3));
+  h.decision("home", "beta", "Color after three", 0.05, `${id("d", 4)}\namends: ["${dec("c")}"]`);
   const result = await h.search({ limit: 1 });
   assert.deepEqual(found(result), ["main: Color one"]);
   assert.deepEqual(

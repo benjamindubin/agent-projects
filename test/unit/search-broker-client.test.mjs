@@ -498,6 +498,8 @@ describe("search-broker relay client mode", () => {
       assert.equal(cancelSeen, true);
       assert.equal(broker.getConnectionCount(), connectionsBeforeSearch + 1);
       const searchFrame = broker.received.find((f) => f.op === "decision.search");
+      // The relay knows which vaults its caller may read, and refuses a field that it does not know.
+      assert.deepEqual([searchFrame?.params.vault ?? null, "allVaults" in (searchFrame?.params ?? {})], [null, false]);
       const cancelFrame = broker.received.find((f) => f.op === "cancel");
       assert.ok(searchFrame && cancelFrame);
       assert.equal(cancelFrame.reqId, searchFrame.reqId);
