@@ -1,6 +1,8 @@
 {
   "files": { "includes": ["**", "!!node_modules", "!!package-lock.json", "!!skills"] },
   "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  // The shared cases come from another repository. Their list keeps one case on each line, and their README is formatted there.
+  "overrides": [{ "includes": ["test/shared/**/*.json", "test/shared/**/*.md"], "formatter": { "enabled": false } }],
   "linter": { "enabled": true },
   "assist": { "enabled": true }
 }
