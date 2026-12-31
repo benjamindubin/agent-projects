@@ -29,6 +29,8 @@ npm ci --omit=dev
 script/setup
 ```
 
+After an update, run the last two commands again.
+
 Setup links the commands into `$HOME/.local/bin` and the skills into the skills folders of Pi and Claude Code, if you use them. If that directory is not on your path, setup prints the line to add to your shell profile. Keep the clone where it is, because everything runs from there.
 
 Setup also writes [a small file](docs/reference.md#the-entry-for-agent-toolshed) that tells other programs what `project` does.
@@ -41,13 +43,13 @@ On a terminal, setup asks where projects, tickets and records should go.
 | `2` or `local`            | Commands work in one folder you name, wherever you run them                      |
 | `3` or `ssh`              | Commands send every operation over SSH to the computer that holds your projects  |
 
-When setup succeeds, it prints a line like this, which ends with your answer, called the backend:
+On success, setup prints a line that ends with your answer, called the backend:
 
 ```text
 Installed 6 command links in /home/sam/.local/bin. Active backend: cwd (default current working directory).
 ```
 
-To change the answer later, run `script/setup --reconfigure`. Setup then keeps a copy of the old settings beside the new ones and prints its path. Going back to `cwd` removes the settings file, unless you turned the skills off: then it keeps only that choice. Several folders at once, and a map from your code folders to their projects, are in [settings](docs/settings.md).
+To change the answer later, run `script/setup --reconfigure`. Setup keeps a copy of the old settings and prints its path. Going back to `cwd` removes the settings file, unless you turned the skills off: then it keeps only that choice. Several folders at once, and a map from your code folders to their projects, are in [settings](docs/settings.md).
 
 The options and the reference call a folder that holds projects a **vault**. A vault has a [kind](docs/settings.md#vaults), which sets what else may be in it. The default, `generic`, allows anything.
 
