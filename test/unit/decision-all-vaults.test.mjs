@@ -235,5 +235,7 @@ it("names a vault that cannot be read also beside a project from another vault",
   assert.equal(result.state, "partial");
   assert.ok(result.coverage.scanErrors.some(({ path }) => path.includes("home")));
   // The project can be in the vault that nobody could read.
-  await assert.rejects(h.search({ projects: ["nosuch"] }), (/** @type {Error} */ { message }) => /home/.test(message));
+  await assert.rejects(h.search({ projects: ["nosuch"] }), (/** @type {Error} */ { message }) =>
+    message.includes(join(h.root, "home")),
+  );
 });
