@@ -168,7 +168,7 @@
     "check_duplicate_decision_id_differing": "Decision ID {id} appears in {count} differing live files in vault {vault}: {paths}."
   },
   "notices": {
-    "decision_review_run": "Decisions looked at: {looked}, each beside up to {candidates} older ones that the search found (decisionReview.candidates).\nOlder decisions that may be replaced or changed: {proposed}. Answers left out, because a quotation is not exact or they do not say what falls: {refused}.\nDecisions still to look at: {left}.",
+    "decision_review_run": "Decisions looked at: {looked}, each beside up to {candidates} older ones that the search found (decisionReview.candidates). For {more} of them, the search offered more than that.\nOlder decisions that may be replaced or changed: {proposed}. Answers left out, because a quotation is not exact or they do not say what falls: {refused}.\nDecisions still to look at: {left}.",
     "decision_review_empty": "Nothing to confirm.",
     "decision_review_not_listed": "Not listed, because only one maker found a change: {count}. To see them, set decisionReview.propose to \"all\".",
     "decision_review_replaced": "may be replaced",

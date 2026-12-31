@@ -504,7 +504,7 @@ Finds older decisions that a newer one replaced or changed, and lists them for y
 `run` looks at each decision dated on or after `since` that it has not looked at yet, however the decision was filed. It takes the oldest first. For each one it does this:
 
 1. It finds older decisions in the same vault: those that name each other, and those that the search by meaning brings up. When both decisions of one day have a time, only the earlier one counts as older. When one of them has none, they are compared too, and the list says that the order is not recorded.
-2. It asks each model program which of them the newer decision replaces, changes in part, or leaves as they are.
+2. It asks the first model program which of them the newer decision replaces, changes in part, or leaves as they are. That program reads the older ones in short: without the options you did not take, and without what an agent wrote. When a record marks no question, an agent's text stays, because it might contain the question. The other programs then read in full only what the first one found.
 3. It checks the quotations. Both have to stand letter for letter in the title, the question or your own words. What an agent wrote does not count. If one does not, or if a change in part does not say what falls, it asks that program once more. What fails again is left out and counted.
 4. It saves the result in the state folder.
 
@@ -523,7 +523,7 @@ The run stops when a model program cannot start or fails, or when the search by 
 | It says                      | Meaning                                                                         |
 | ---------------------------- | ------------------------------------------------------------------------------- |
 | `and two makers agree`       | Models of two makers found a change. When one says "in part", so does the list. |
-| `but only one maker says so` | The models of the other makers found no change                                  |
+| `but only one maker says so` | The models of the other makers read the pair in full and found no change        |
 | `says the only maker asked`  | The settings have programs of one maker only                                    |
 | `as a decision itself says`  | No program was asked. One decision names the other in its front matter.         |
 

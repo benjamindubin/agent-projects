@@ -329,13 +329,17 @@ When the program is missing, fails, cannot search the vault, ran without its mod
 | Field        | Default           | What it does                                                                                                              |
 | ------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `since`      | required          | The first day to look at. Today's date begins with new decisions. An earlier date takes in old ones too.                  |
-| `judges`     | `[]`              | The model programs that compare decisions. Each has a `name`, the `maker` of its model, and a `command`.                  |
+| `judges`     | `[]`              | The model programs that compare decisions, in their order. Each has a `name`, the `maker` of its model, and a `command`.  |
 | `vaults`     | the default vault | The vaults to look at. A decision is compared only with others of its own vault.                                          |
 | `projects`   | `null`            | Look only at new decisions of these projects. The older ones can still be from every project of the vault.                |
-| `candidates` | `12`              | How many older decisions the search brings up for each new one. A higher number finds more and costs more.                |
+| `candidates` | `25`              | How many older decisions the search brings up for each new one. The run says for how many there were more.                |
 | `propose`    | `"agreed"`        | `"agreed"` leaves out what only one of several makers finds, and the list says how many that is. `"all"` lists those too. |
 
 **Use two makers.** A finding counts as agreed only when models of two makers have it. Two programs of one maker count as one opinion. With one program, each finding says that nobody else was asked.
+
+**The order counts.** The first program reads every older decision in short, and the others read only what it found. So put the one with the larger allowance first. What the first program misses, nobody finds.
+
+**Words that are recognized save reading.** When a record marks no words as yours, the programs get the whole record. If your records use other headings for your words or for the question, name them in [`decisionParser`](#decision-parser).
 
 **A model program** reads the question on standard input and prints the model's answer on standard output. `project` starts it without a shell, in an empty temporary folder, and waits as long as it needs. It has the rights of your account, so switch off its tools as far as you can. The text of your decisions goes to the provider of the model.
 

@@ -208,7 +208,7 @@ describe("the decisionReview settings", () => {
       judges: [],
       vaults: ["main"],
       projects: null,
-      candidates: 12,
+      candidates: 25,
       propose: "agreed",
     });
   });
@@ -319,6 +319,116 @@ describe("project decision review run", () => {
       assert.deepEqual([found.verdict, found.agreement], [verdict, agreement]);
       if (verdict === "part") assert.equal(found.falls, "the port");
     });
+
+  it("lets the first program read all in short, and the others in full what it found", async (t) => {
+    const env = setup(t);
+    env.pair();
+    const agent = "\n## Interpretation (agent-written, not the owner's words)\n\n> Written by an agent.\n";
+    const question = "## Question\n\nWhich port?\n\n- **Port 8080**: The usual one.\n- **Port 9090**: Another one.\n";
+    const path = env.decision("web/port", { title: OLD, date: "2026-01-02", words: "Port 8080", after: agent });
+    writeFileSync(path, readFileSync(path, "utf8").replace("## Owner's answer", `${question}\n## Owner's answer`));
+    env.decision("web/log", { title: "What do we log?", date: "2026-01-03", words: "All", after: agent });
+    const finding = { ...replaced, old_quote: "Port 8080" };
+    env.answers("one", [finding]);
+    env.answers("two", [finding]);
+    await env.json("run");
+    const [first, second] = [env.asked("one")[0]?.question ?? "", env.asked("two")[0]?.question ?? ""];
+    assert.ok(first.includes("What do we log?") && first.includes("The usual one."));
+    assert.ok(!first.includes("Another one.") && !first.includes("Written by an agent."));
+    assert.ok(!second.includes("What do we log?"));
+    assert.ok(second.includes("Another one.") && second.includes("Written by an agent."));
+    assert.equal((await env.proposals())[0].agreement, "agreed");
+  });
+
+  it("keeps the question of a short answer, also under a heading that it does not know", async (t) => {
+    const env = setup(t);
+    env.pair();
+    const path = env.decision("web/port", { title: OLD, date: "2026-01-02", words: "yes" });
+    const question = "## What I would like to know\n\nMay the server use port 8080?\n";
+    writeFileSync(path, readFileSync(path, "utf8").replace("## Owner's answer", `${question}\n## Owner's answer`));
+    env.answers("one", []);
+    await env.json("run");
+    assert.ok(env.asked("one")[0]?.question.includes("May the server use port 8080?"));
+  });
+
+  /** The question that the first program gets about an older decision with these words, asked with this text. */
+  const shortOf = async (/** @type {any} */ t, /** @type {string} */ words, /** @type {string} */ text) => {
+    const env = setup(t);
+    env.pair();
+    const path = env.decision("web/port", { title: "Approval", date: "2026-01-02", words });
+    const question = `## Question\n\n${text}\n`;
+    writeFileSync(path, readFileSync(path, "utf8").replace("## Owner's answer", `${question}\n## Owner's answer`));
+    const finding = { ...replaced, title: "Approval", old_quote: "May the server open port 8080?" };
+    env.answers("one", [finding]);
+    env.answers("two", [finding]);
+    assert.equal((await env.json("run")).proposed, 1);
+    return env.asked("one")[0]?.question ?? "";
+  };
+  const opening = [
+    "May the server open port 8080?",
+    "",
+    "> - **Cost**: Nothing.",
+    "> - **Risk**: Small.",
+    "",
+    "- **Yes**: Open it today.",
+    "  - **Until**: Friday.",
+    "- **No**: Keep it closed.",
+    "",
+    "  Nobody can connect then.",
+    "",
+    "It is only for tests.",
+  ].join("\n");
+
+  it("keeps what was asked when the answer is an option, and leaves out only the other options", async (t) => {
+    const asked = await shortOf(t, "Yes", opening);
+    const all = [
+      "May the server open port 8080?",
+      "Nothing.",
+      "Small.",
+      "Open it today.",
+      "Friday.",
+      "It is only for tests.",
+    ];
+    for (const kept of all) assert.ok(asked.includes(kept), kept);
+    for (const gone of ["Keep it closed.", "Nobody can connect then."]) assert.ok(!asked.includes(gone), gone);
+  });
+
+  it("keeps every option when the answer names none, also with an empty line in it", async (t) => {
+    const asked = await shortOf(t, "Do as you think.\n>\n> But soon.", opening);
+    for (const kept of opening.split("\n").filter(Boolean)) assert.ok(asked.includes(kept), kept);
+  });
+
+  it("takes an option as chosen only when the answer names it exactly", async (t) => {
+    const env = setup(t);
+    env.pair();
+    const path = env.decision("web/port", { title: OLD, date: "2026-01-02", words: "All ports above 8000" });
+    const question = "## Question\n\nWhich port?\n\n- **All**: Every port.\n- **One**: A single port.\n";
+    writeFileSync(path, readFileSync(path, "utf8").replace("## Owner's answer", `${question}\n## Owner's answer`));
+    env.answers("one", []);
+    await env.json("run");
+    assert.ok(env.asked("one")[0]?.question.includes("A single port."));
+  });
+
+  it("does not ask the other programs when the first finds nothing", async (t) => {
+    const env = setup(t);
+    env.pair();
+    env.answers("one", []);
+    env.answers("two", [replaced]);
+    assert.equal((await env.json("run")).proposed, 0);
+    assert.equal(env.asked("two").length, 0);
+    assert.equal((await env.json("run")).looked, 0);
+  });
+
+  it("says for how many decisions the search offered more than were compared", async (t) => {
+    const env = setup(t, { judges: [["one", "maker-a"]], review: { candidates: 1 } });
+    env.pair();
+    env.answers("one", []);
+    assert.equal((await env.json("run")).more, 0);
+    env.decision("web/log", { title: "What do we log?", date: "2026-01-03", words: "All" });
+    env.decision("ops/later", { title: "Something else", date: "2026-01-20", words: "Tea" });
+    const { stdout } = await env.project("decision", "review", "run");
+    assert.match(stdout, /For 1 of them, the search offered more/);
+  });
 
   it("does not take two programs of one maker for two opinions", async (t) => {
     const env = setup(t, {
