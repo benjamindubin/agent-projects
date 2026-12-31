@@ -287,8 +287,26 @@
                 },
                 {
                   "name": "list",
-                  "does": "lists the older decisions that seem to be replaced or changed, beside the newer ones",
-                  "options": ["--vault"],
+                  "does": "lists the older decisions that seem to be replaced or changed, beside the newer ones, or with --done what the person decided",
+                  "options": ["--vault", "--done"],
+                  "subcommands": []
+                },
+                {
+                  "name": "confirm",
+                  "does": "marks older decisions as replaced or changed in part, after the person said so",
+                  "options": ["--vault", "--as", "--falls", "--op-id"],
+                  "subcommands": []
+                },
+                {
+                  "name": "decline",
+                  "does": "records that both decisions are valid, after the person said so",
+                  "options": ["--vault", "--op-id"],
+                  "subcommands": []
+                },
+                {
+                  "name": "undo",
+                  "does": "takes back what was confirmed or declined",
+                  "options": ["--vault", "--op-id"],
                   "subcommands": []
                 }
               ]
@@ -493,6 +511,11 @@
     {
       "name": "maxAmendmentDepth",
       "default": "16",
+      "where": "settings.json"
+    },
+    {
+      "name": "replacedDecisions",
+      "default": "\"line\"",
       "where": "settings.json"
     },
     {

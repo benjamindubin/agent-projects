@@ -130,39 +130,42 @@ The last line is for agents. Pi gives each session an ID, and a program that fil
 | `project --version`                                        | Prints the version                                                                                                |
 | `project list`                                             | Lists active projects in every vault                                                                              |
 | `project show <slug>`                                      | Prints one project's charter as JSON                                                                              |
-| `project open <slug>`                                      | Shows status, the number of open tickets and decisions, and the newest handoff                                    |
+| `project open <slug>`                                      | Shows status, open tickets and decisions, and the newest handoff                                                  |
 | `project new <slug>`                                       | Creates a project folder and its charter                                                                          |
 | `project path <slug>`                                      | Prints where a file of a given class belongs in a project                                                         |
-| `project path --repo <owner/name>`                         | Finds the project that names a repository, and prints the path there                                              |
+| `project path --repo <owner/name>`                         | Does so for the project of a repository                                                                           |
 | `project check`                                            | Checks every vault for duplicates, naming problems, and changed files in sealed projects, which are kept for good |
 | `project archive <slug>`                                   | Moves a project to the vault's archive                                                                            |
 | `project rename <old-slug> <new-slug>`                     | Renames an active project, adds the old slug as an alias, and updates links                                       |
 | `project move <item> --to <project>`                       | Moves a ticket, decision, run, document, or evidence entry to a project                                           |
-| `project unassigned list`                                  | Lists filings that could not be matched to a project                                                              |
+| `project unassigned list`                                  | Lists filings without a project                                                                                   |
 | `project unassigned assign <id> --project <slug>`          | Moves one inbox item into an active project                                                                       |
-| `project charter set <slug>`                               | Changes chosen charter fields and keeps the rest of the file                                                      |
+| `project charter set <slug>`                               | Changes chosen charter fields                                                                                     |
 | `project ticket new <slug> --title <title>`                | Creates a ticket with the next free ID                                                                            |
 | `project ticket list`                                      | Lists tickets                                                                                                     |
 | `project ticket claim <id>`                                | Marks a ticket in progress, after checking its blockers                                                           |
 | `project ticket close <id>`                                | Closes a ticket and moves it to `tickets/done/`                                                                   |
 | `project decision search <query>`                          | Finds filed decisions by keyword, decision ID, or meaning                                                         |
 | `project decision list`                                    | Lists filed decisions in one vault, newest first                                                                  |
-| `project decision show <id>`                               | Shows one filed decision by ID or file key                                                                        |
+| `project decision show <id>`                               | Shows one decision by ID or file key                                                                              |
 | `project decision review run`                              | Looks for [replaced decisions](docs/settings.md#look-for-replaced-decisions)                                      |
 | `project decision review list`                             | Lists them                                                                                                        |
+| `project decision review confirm <id>`                     | Marks one as replaced or changed                                                                                  |
+| `project decision review decline <id>`                     | Keeps both valid                                                                                                  |
+| `project decision review undo <id>`                        | Takes either back                                                                                                 |
 | `project extract-run <dir> --to <dir>`                     | Rebuilds a filed run folder with its original names                                                               |
-| `project rebuild-run-index <slug>`                         | Rebuilds a project's run index from its run folders                                                               |
+| `project rebuild-run-index <slug>`                         | Rebuilds a project's run index                                                                                    |
 | `project recover-ops`                                      | Finishes writes a crash interrupted                                                                               |
 | `project recover-runs`                                     | Finishes run filings a crash interrupted                                                                          |
 | `project reconcile-decisions --source-dir <dir> --dry-run` | Shows which decision records in a folder it would file. `--apply` files them                                      |
-| `project reconcile-runs --source-dir <dir> --dry-run`      | Shows which run folders it would file. `--apply` files them                                                       |
+| `project reconcile-runs --source-dir <dir> --dry-run`      | Does the same for run folders                                                                                     |
 | `project-record error --title <title>`                     | Logs an observed fault                                                                                            |
-| `project-record carry --title <title>`                     | Logs a worthwhile finding that blocks nothing                                                                     |
+| `project-record carry --title <title>`                     | Logs a carry                                                                                                      |
 | `project-record resolve <id>`                              | Marks an error fixed or a carry resolved                                                                          |
 | `project-record list`                                      | Lists errors and carries                                                                                          |
-| `project-file-decision`                                    | Internal: files one decision for another program                                                                  |
-| `project-file-run <dir>`                                   | Internal: files one run folder for another program                                                                |
-| `project-file-review`                                      | Internal: files one code review for another program                                                               |
+| `project-file-decision`                                    | Internal: files one decision                                                                                      |
+| `project-file-run <dir>`                                   | Internal: files one run folder                                                                                    |
+| `project-file-review`                                      | Internal: files one code review                                                                                   |
 | `project-rpc`                                              | Internal: answers requests from another computer over SSH                                                         |
 
 `project decision search 'how do we route retries?'` finds decisions by their words, or by meaning when you add a [passage search](docs/settings.md#passage-search) program or a [classifier](docs/settings.md#decision-classifier), a small model that picks one option. If that fails, it says so and uses words.
