@@ -508,13 +508,15 @@ Finds older decisions that a newer one replaced or changed, and lists them for y
 3. It checks the quotations. Both have to stand letter for letter in the title, the question or your own words. What an agent wrote does not count. If one does not, or if a change in part does not say what falls, it asks that program once more. What fails again is left out and counted.
 4. It saves the result in the state folder.
 
-A decision is looked at again when its title, its question or your words change, or those of an older decision that it was said to replace. An added interpretation changes nothing. A look that could follow only links is repeated once you add a search or a model program.
+A program that is asked again answers the whole question again, and only that second answer counts. When the second one cannot be read, the first one does.
+
+A decision is looked at again when its title, its question, your words, its date or its written links change, or those of an older decision that it was said to replace. An added interpretation changes nothing by itself. A look without a search or without a model program is repeated once you add it. When the search could not look at every older decision, the run says so. The next run searches again, and asks the programs only when it finds others.
 
 `--vault`, `--project` and `--since` take the place of the settings for one run. `--dry-run` says how many decisions are left to look at, and starts no program. A second `run` waits until the first has ended.
 
 The run stops when a model program cannot start or fails, or when the search by meaning fails. It names the cause and exits with code `1`. The same happens on Ctrl-C. Finished looks are kept, and the next run goes on from there. When a program twice gives no answer that can be read, that decision is left for the next run, the others go on, and the exit code is `1`. In SSH mode, `run` exits with code `2`, because the model programs run on the canonical host.
 
-`list` shows the findings below the newer decision, the newest first. Each has an ID, both decisions in your words, the quotations and the reason. A finding is left out once the words of either decision have changed, until the next run.
+`list` shows the findings below the newer decision, the newest first. Each has an ID and both decisions in your words. When a record marks no words as yours, the list says so and shows its text. A finding of the model programs also has the quotations and the reason. A finding is left out once either decision has changed, until the next run.
 
 | It says                      | Meaning                                                                         |
 | ---------------------------- | ------------------------------------------------------------------------------- |

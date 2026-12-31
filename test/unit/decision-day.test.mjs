@@ -72,7 +72,7 @@ describe("decisions of an evening", () => {
       config,
       JSON.stringify({ schema: "projects.settings.v1", vaults: { main: { root: join(root, "vault") } } }),
     );
-    // Refused at 20:25 and approved at 22:14 in New York. The form wrote the date in world time.
+    // Answered at 20:25 in New York. The form wrote the date in world time.
     const refused = ['date: "2026-12-31"', 'answered_at: "2026-12-31T01:25:46Z"'];
     writeFileSync(join(decisions, "2026-12-31-refused.md"), record("The release waits", refused));
     writeFileSync(join(decisions, "2026-12-31-next.md"), record("The next release", ['date: "2026-12-31"']));

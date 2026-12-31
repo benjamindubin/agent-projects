@@ -24,7 +24,7 @@ const held = JSON.parse(readFileSync(join(__dirname, "search.json"), "utf8"));
 if (held.exit) process.exit(held.exit);
 const asked = args.flatMap((arg, i) => (args[i - 1] === "--in" ? [arg.split("/")[0]] : []));
 process.stdout.write(JSON.stringify({
-  state: "found", byMeaning: true, ranked: true, unavailable: [], missing: [],
+  state: "found", byMeaning: true, ranked: true, unavailable: [], missing: held.missing ?? [],
   passages: held.files.filter((file) => asked.includes(file.vault)).map((file, i) => ({
     vault: file.vault, companyId: null, canonicalPath: file.path, score: 0.9 - i / 100,
   })),
@@ -233,6 +233,13 @@ describe("the decisionReview settings", () => {
       assert.throws(() => env.configure(group), message);
     });
 
+  it("keep a folder of that name free only while the look is on", (t) => {
+    const env = setup(t);
+    const unassignedRoot = join(env.stateDir, "decision-review");
+    assert.equal(env.configure(null, { unassignedRoot }).decisionReview, null);
+    assert.throws(() => env.configure({}, { unassignedRoot }), /overlaps runtime state/);
+  });
+
   it("say how to turn the look on", async (t) => {
     const env = setup(t, { review: null });
     const { status, stderr } = await env.project("decision", "review", "run");
@@ -363,6 +370,33 @@ describe("project decision review run", () => {
     assert.deepEqual([env.asked("one").length, run.proposed, run.refused], [2, 0, 1]);
   });
 
+  it("tells signs that mean something from Markdown", async (t) => {
+    const env = setup(t, { judges: [["one", "maker-a"]] });
+    env.pair();
+    env.decision("web/port", { title: OLD, date: "2026-01-02", words: "Use port **8080** when load > 5 * 3" });
+    env.answers(
+      "one",
+      [{ ...replaced, old_quote: "when load 5 3" }],
+      [{ ...replaced, old_quote: "Use port 8080 when load > 5 * 3" }],
+    );
+    assert.equal((await env.json("run")).proposed, 1);
+    assert.equal(env.asked("one").length, 2);
+    assert.equal((await env.proposals())[0].answers[0].oldQuote, "Use port 8080 when load > 5 * 3");
+  });
+
+  it("drops what a program takes back when it is asked again", async (t) => {
+    const env = setup(t, { judges: [["one", "maker-a"]] });
+    env.pair();
+    env.decision("web/log", { title: "What do we log?", date: "2026-01-03", words: "All" });
+    const wrong = { ...replaced, title: "What do we log?", old_quote: "Everything" };
+    env.answers("one", [replaced, wrong], [{ ...wrong, old_quote: "All" }]);
+    await env.json("run");
+    assert.deepEqual(
+      (await env.proposals()).map(({ older }) => older.title),
+      ["What do we log?"],
+    );
+  });
+
   it("needs the words that fall when only a part is changed", async (t) => {
     const env = setup(t, { judges: [["one", "maker-a"]] });
     env.pair();
@@ -403,6 +437,63 @@ describe("project decision review run", () => {
     assert.equal((await env.json("run")).looked, 1);
   });
 
+  it("looks again when a date or a written link changes, because both can change the finding", async (t) => {
+    const env = setup(t, { judges: [] });
+    env.decision("web/port", { title: OLD, date: "2026-01-02", words: OLD_WORDS, id: recordId(1) });
+    const link = (/** @type {string} */ front, date = "2026-01-12") =>
+      env.decision("ops/socket", { title: NEW, date, words: NEW_WORDS, front });
+    link("");
+    await env.json("run");
+    assert.deepEqual(await env.proposals(), []);
+    link(`amends: ["${recordId(1)}"]\n`);
+    assert.equal((await env.json("run")).looked, 1);
+    const [part] = await env.proposals();
+    link(`supersedes: ["${recordId(1)}"]\n`);
+    assert.equal((await env.json("run")).looked, 1);
+    const [whole] = await env.proposals();
+    assert.deepEqual([part.verdict, whole.verdict], ["part", "replaced"]);
+    link(`supersedes: ["${recordId(1)}"]\n`, "2026-01-13");
+    assert.deepEqual(await env.proposals(), []);
+    await env.json("run");
+    assert.notEqual((await env.proposals())[0].id, whole.id);
+  });
+
+  it("looks again when a model program is added, also without a search by meaning", async (t) => {
+    const env = setup(t, { judges: [], search: false });
+    env.decision("web/port", { title: OLD, date: "2026-01-02", words: OLD_WORDS, id: recordId(1) });
+    env.decision("ops/socket", {
+      title: NEW,
+      date: "2026-01-12",
+      words: NEW_WORDS,
+      front: `amends: ["${recordId(1)}"]\n`,
+    });
+    await env.json("run");
+    env.withJudges([["one", "maker-a"]]);
+    env.answers("one", [replaced]);
+    assert.equal((await env.json("run")).looked, 1);
+    assert.equal((await env.proposals())[0].agreement, "single");
+  });
+
+  it("searches again after a search with gaps, and asks the programs only about what is new", async (t) => {
+    const env = setup(t, { judges: [["one", "maker-a"]] });
+    env.pair();
+    const missing = ["main/projects/web/decisions/port.md"];
+    env.hold({ missing });
+    env.answers("one", [replaced]);
+    const { status, stdout, stderr } = await env.project("decision", "review", "run", "--json");
+    assert.equal(status, 0);
+    assert.equal(JSON.parse(stdout).gaps, 1);
+    assert.match(stderr, /could not look at every/);
+    assert.equal((await env.proposals()).length, 1);
+    assert.equal((await env.json("run")).gaps, 1);
+    assert.deepEqual([env.searches().length, env.asked("one").length], [2, 1]);
+
+    env.decision("web/log", { title: "What do we log?", date: "2026-01-03", words: "All" });
+    await env.json("run");
+    assert.equal(env.asked("one").length, 2);
+    assert.equal((await env.json("run")).looked, 0);
+  });
+
   it("stops when a program fails, keeps what is finished, and goes on the next time", async (t) => {
     const env = setup(t, { judges: [["one", "maker-a"]] });
     env.pair();
@@ -435,8 +526,14 @@ describe("project decision review run", () => {
     const [file = "", ...args] = [...env.command, "decision", "review", "run"];
     const child = spawn(file, args, { signal: testSignal(), killSignal: "SIGKILL" });
     child.on("error", () => {});
-    while (env.asked("one").length === 0) await rest(20);
-    const closed = new Promise((done) => child.once("close", done));
+    let ended = false;
+    const closed = new Promise((done) => child.once("close", done)).then(() => {
+      ended = true;
+    });
+    while (env.asked("one").length === 0) {
+      assert.equal(ended, false, "the command ended before it asked the program");
+      await rest(20);
+    }
     child.kill("SIGINT");
     await closed;
     const { pid = 0 } = env.asked("one")[0] ?? {};
@@ -579,6 +676,20 @@ describe("project decision review run", () => {
     assert.ok(group.proposals[0].older.text.includes(OLD_WORDS));
     const { stdout } = await env.project("decision", "review", "list");
     assert.match(stdout, /no words marked as the person's own/);
+  });
+
+  it("lists the newest first, whichever vault it is in", async (t) => {
+    const env = setup(t, { review: { vaults: ["main", "second"] }, judges: [["one", "maker-a"]] });
+    env.pair();
+    env.decision("home/old", { title: OLD, date: "2026-01-02", words: OLD_WORDS, vault: "second" });
+    env.decision("home/new", { title: "Later", date: "2026-01-15", words: NEW_WORDS, vault: "second" });
+    env.answers("one", [replaced]);
+    await env.json("run");
+    const { groups } = await env.json("list");
+    assert.deepEqual(
+      groups.map((/** @type {any} */ { newer }) => newer.title),
+      ["Later", NEW],
+    );
   });
 
   it("gives the list to another computer", async (t) => {

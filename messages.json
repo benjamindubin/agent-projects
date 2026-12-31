@@ -146,6 +146,7 @@
   },
   "warnings": {
     "decision_review_only_links": "Only decisions that name each other were looked at. Set decisionReview.judges, and passageSearch or classifier, to find the others.",
+    "decision_review_gaps": "For {count} decisions, the search could not look at every older one, for example because a file is not in its index yet. The next run searches for them again.",
     "decision_review_unread": "{judge} gave no answer that can be read for \"{title}\", so the next run asks again: {path}",
     "claim_not_held": "Ticket {id} has the status {status}, so someone else can claim it too. Only in-progress, in_progress or claimed hold a ticket.",
     "decision_partial_classifier": "Some decisions could not be scored.",
@@ -167,7 +168,7 @@
     "check_duplicate_decision_id_differing": "Decision ID {id} appears in {count} differing live files in vault {vault}: {paths}."
   },
   "notices": {
-    "decision_review_run": "Decisions looked at: {looked}, each beside up to {candidates} older ones that the search found (decisionReview.candidates).\nOlder decisions that may be replaced or changed: {proposed}. Left out without an exact quotation: {refused}.\nDecisions still to look at: {left}.",
+    "decision_review_run": "Decisions looked at: {looked}, each beside up to {candidates} older ones that the search found (decisionReview.candidates).\nOlder decisions that may be replaced or changed: {proposed}. Answers left out, because a quotation is not exact or they do not say what falls: {refused}.\nDecisions still to look at: {left}.",
     "decision_review_empty": "Nothing to confirm.",
     "decision_review_not_listed": "Not listed, because only one maker found a change: {count}. To see them, set decisionReview.propose to \"all\".",
     "decision_review_replaced": "may be replaced",

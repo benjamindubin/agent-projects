@@ -1,6 +1,6 @@
 # Settings
 
-This page lists every setting `agent-projects` reads, where it reads them from, and the state it keeps. Every command works without a settings file. See [Run without settings](#run-without-settings).
+This page lists every setting `agent-projects` reads, where it reads them from, and the state it keeps. Every command works without a settings file, except `project decision review`, which is off until you [turn it on](#look-for-replaced-decisions). See [Run without settings](#run-without-settings).
 
 ## Where files live
 
@@ -311,6 +311,10 @@ When the program is missing, fails, cannot search the vault, ran without its mod
           "exec",
           "--sandbox",
           "read-only",
+          "--disable",
+          "shell_tool",
+          "--web-search",
+          "disabled",
           "--skip-git-repo-check",
           "--ephemeral",
           "--ignore-user-config",
@@ -333,7 +337,9 @@ When the program is missing, fails, cannot search the vault, ran without its mod
 
 **Use two makers.** A finding counts as agreed only when models of two makers have it. Two programs of one maker count as one opinion. With one program, each finding says that nobody else was asked.
 
-**A model program** reads the question on standard input and prints the model's answer on standard output. `project` starts it without a shell, in an empty temporary folder, and waits as long as it needs. It has the rights of your account, so switch off its tools, as the commands above do. The text of your decisions goes to the provider of the model.
+**A model program** reads the question on standard input and prints the model's answer on standard output. `project` starts it without a shell, in an empty temporary folder, and waits as long as it needs. It has the rights of your account, so switch off its tools as far as you can. The text of your decisions goes to the provider of the model.
+
+The Claude command above gives the model no built-in tool. The Codex command takes away its shell and the web search, and its sandbox lets it write nothing. Codex keeps some tools of its own, such as one that opens an image file. `project` does nothing with an answer except keep it as a finding for you.
 
 **Older decisions are found** by the [passage search](#passage-search) or the [classifier](#decision-classifier). Without either, only decisions that name each other are compared. Without a model program, the look lists what your decisions say themselves in `supersedes`, `superseded_by` and `amends`.
 
