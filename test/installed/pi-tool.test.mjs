@@ -20,17 +20,20 @@ import { tempDir } from "../helpers/temp.mjs";
 
 const REPO = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), "../.."));
 
-/** Stands in for Pi: `pi install` and `pi remove` change `packages` in its settings, and each call is noted. */
+/** Stands in for Pi: `pi install` and `pi remove` change `packages` in its settings, and each call is noted. Like Pi, it
+ * writes a path as seen from the folder of its settings. */
 const PI = `#!${process.execPath}
 const { appendFileSync, existsSync, readFileSync, writeFileSync } = require("node:fs");
+const { dirname, relative, resolve } = require("node:path");
 const [verb, path] = process.argv.slice(2);
 appendFileSync(process.env.HOME + "/calls", verb + "\\n");
 if (verb === "--version") process.exit(0);
 if (process.env.PI_FAILS) { console.error("disk full"); process.exit(1); }
 const file = process.env.HOME + "/.pi/agent/settings.json";
 const now = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-const others = (now.packages ?? []).filter((one) => one !== path);
-writeFileSync(file, JSON.stringify({ ...now, packages: verb === "install" ? [...others, path] : others }));
+const folder = dirname(file);
+const others = (now.packages ?? []).filter((one) => typeof one !== "string" || resolve(folder, one) !== path);
+writeFileSync(file, JSON.stringify({ ...now, packages: verb === "install" ? [...others, relative(folder, path)] : others }));
 `;
 
 /** @param {import("node:test").TestContext} t @param {{ pi?: boolean, folder?: boolean }} [has] */
@@ -59,7 +62,13 @@ function makeHome(t, { pi = true, folder = true } = {}) {
     settings,
     /** @param {unknown[]} packages */
     write: (packages) => writeFileSync(settings, JSON.stringify({ theme: "x", packages })),
-    packages: () => (existsSync(settings) ? (JSON.parse(readFileSync(settings, "utf8")).packages ?? []) : null),
+    /** The packages of Pi, each path in full. */
+    packages: () =>
+      existsSync(settings)
+        ? (JSON.parse(readFileSync(settings, "utf8")).packages ?? []).map((/** @type {unknown} */ one) =>
+            typeof one === "string" ? resolve(dirname(settings), one) : one,
+          )
+        : null,
     changes: () =>
       existsSync(join(home, "calls"))
         ? readFileSync(join(home, "calls"), "utf8")
@@ -113,6 +122,8 @@ it("replaces the entry of a clone that has moved", async (t) => {
   cpSync(REPO, old, { recursive: true, filter: (path) => !/\/(\.git|test)$/.test(path) });
   await h.setup(["--backend", "cwd"], { root: old });
   assert.deepEqual(h.packages(), [old]);
+  // Here the clone stands in the home folder, as it mostly does.
+  await h.setup(["--check"], { root: old });
   rmSync(old, { recursive: true });
   await h.setup(["--skills", "on"]);
   assert.deepEqual(h.packages(), [REPO]);
