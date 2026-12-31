@@ -33,6 +33,8 @@ Setup links the commands into `$HOME/.local/bin` and the skills into the skills 
 
 Setup also writes [a small file](docs/reference.md#the-entry-for-agent-toolshed) that tells other programs what `project` does.
 
+After you update the clone, run `npm ci --omit=dev` and `script/setup` again. Until then, new skills, commands and that file can be missing.
+
 On a terminal, setup asks where projects, tickets and records should go.
 
 | Answer                    | Result                                                                           |
