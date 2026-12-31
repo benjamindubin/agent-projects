@@ -29,11 +29,11 @@ npm ci --omit=dev
 script/setup
 ```
 
+After an update, run the last two commands again.
+
 Setup links the commands into `$HOME/.local/bin` and the skills into the skills folders of Pi and Claude Code, if you use them. If that directory is not on your path, setup prints the line to add to your shell profile. Keep the clone where it is, because everything runs from there.
 
 Setup also writes [a small file](docs/reference.md#the-entry-for-agent-toolshed) that tells other programs what `project` does.
-
-After you update the clone, run the last two commands again.
 
 On a terminal, setup asks where projects, tickets and records should go.
 
