@@ -202,3 +202,38 @@ it("puts the newest first over all vaults with --sort recent, also by words alon
     assert.deepEqual(found(await h.search({ sort: "recent" })), ["home: Which color two", "main: Which color one"]);
   }
 });
+
+it("orders matches by words over all vaults as it does in one vault", async (t) => {
+  const h = setup(t, { passages: false });
+  // The word stands more often in the older one, which gives it a slightly better score.
+  h.decision("main", "alpha", "Which color or which color for the door", 0, 'date: "2026-01-01"');
+  h.decision("main", "alpha", "Which color for the small garden door now", 0, 'date: "2026-06-01"');
+  h.decision("home", "beta", "Which color for the roof", 0, 'date: "2026-03-01"');
+  const one = (await h.search({ vault: "main" })).hits.map(({ title }) => title);
+  const all = await h.search();
+  assert.deepEqual(
+    all.hits.filter(({ vault }) => vault === "main").map(({ title }) => title),
+    one,
+  );
+  assert.deepEqual(
+    (await h.search({ projects: ["alpha"] })).hits.map(({ title }) => title),
+    one,
+  );
+  // Every score within the band counts the same, so the dates decide.
+  const wide = { ...h.settings, recencyTieBand: 1 };
+  const dates = (await decisionSearch(wide, "which color", { allVaults: true })).hits.map(({ date }) => date);
+  assert.deepEqual(dates, ["2026-06-01", "2026-03-01", "2026-01-01"]);
+});
+
+it("names a vault that cannot be read also beside a project from another vault", async (t) => {
+  const h = setup(t);
+  h.decision("main", "alpha", "Color one", 0.4);
+  rmSync(join(h.root, "home"), { recursive: true });
+  writeFileSync(join(h.root, "home"), "no folder");
+  const result = await h.search({ projects: ["alpha"] });
+  assert.deepEqual(found(result), ["main: Color one"]);
+  assert.equal(result.state, "partial");
+  assert.ok(result.coverage.scanErrors.some(({ path }) => path.includes("home")));
+  // The project can be in the vault that nobody could read.
+  await assert.rejects(h.search({ projects: ["nosuch"] }), (/** @type {Error} */ { message }) => /home/.test(message));
+});
