@@ -153,7 +153,7 @@ Every write into a vault passes these checks first. A write that breaks one exit
 - A file may not sit directly inside a folder named `areas`, `sources`, `artifacts`, `projects`, `archive`, or `knowledge`. A file also may not sit beside subfolders. Paths inside a project folder, inside `evidence/`, inside a dot folder, or under `records/` in a `system` vault are exempt from these two checks.
 - In `system`, `personal`, and `company` vaults, no non-hidden file (not even `README.md`, `CONTEXT.md`, or `AGENTS.md`) may sit directly inside the top-level `learning/` folder. Place every learning file inside a topic folder under `learning/<topic>/`.
 - Paths under `archive/` are exempt from the naming checks. So are paths under `records/` in a `system` vault.
-- The vault kind limits the top level of the vault. See [settings.md](settings.md#vaults).
+- The vault kind limits the top level of the vault. See [settings.md](settings.md#vaults). `project` itself keeps [`decision-changes.jsonl`](#marked-decisions) there, in every kind of vault.
 
 No write may leave the vault root, including through a symbolic link.
 
@@ -532,7 +532,7 @@ The run stops when a model program cannot start or fails, or when the search by 
 
 The look can miss a replaced decision. A decision that is not in the list is not proven to be valid.
 
-`confirm` marks the older decision as the list says. `--as replaced` or `--as part --falls "WORDS"` corrects that first, and the words say what is no longer valid. A finding of a written `amends` has no such words, so it needs them from you. `decline` records that both decisions are valid. The pair comes back only when the words of one of them change. `undo` takes either back, and the finding is open again.
+`confirm` marks the older decision as the list says. `--as replaced` or `--as part --falls "WORDS"` corrects that first, and the words say what is no longer valid. A finding of a written `amends` has no such words, so it needs them from you. `decline` records that both decisions are valid. The pair comes back only when the words of one of them change. `undo` takes either back, and the finding is open again, also when one of the two has moved since or the state folder is lost.
 
 Each of the three takes several IDs. Each ID succeeds or fails by itself, and the exit code is `1` when one failed. An ID stands for exactly what the list showed. Once a decision in it has changed, the ID is refused. `list --done` shows what you confirmed or declined, with the same IDs.
 
@@ -553,7 +553,7 @@ What you confirm, decline or take back stands in `decision-changes.jsonl` at the
 
 [`replacedDecisions`](settings.md#the-settings-file) changes the first row. With `"hide"`, a search only counts them. With `"full"`, it shows them whole, with the decision that replaced them. When nothing else matches, the lines are shown even with `"hide"`. In SSH mode, the setting of the canonical host counts.
 
-A search for the exact ID, `project decision list` and `project decision show` always show the whole decision, and name what replaced or changed it.
+A search for the exact ID, `project decision list` and `project decision show` never shorten the decision. They name the newer one where it is available. `project decision show --raw` prints only the bytes of the file.
 
 ### project extract-run
 
@@ -777,7 +777,7 @@ The inbox lives at `unassignedRoot`. Each bucket is a folder named after a vault
 
 ## Crash recovery
 
-These canonical writes record a durable intent in the state folder's `ops/` before publication: `project new`, `project archive`, `project rename`, `project move`, `project unassigned assign`, `project charter set`, `project ticket new`, `project ticket claim`, `project ticket close`, `project rebuild-run-index`, `project-record error`, `project-record carry`, `project-record resolve`, decision filings, review filings, and run commits on the canonical host. `project recover-ops` records an intent for itself too. `project recover-ops` can resume an interrupted write from its intent. Run source cleanup keeps its own journal, described in [Source cleanup](#source-cleanup).
+These canonical writes record a durable intent in the state folder's `ops/` before publication: `project new`, `project archive`, `project rename`, `project move`, `project unassigned assign`, `project charter set`, `project ticket new`, `project ticket claim`, `project ticket close`, `project rebuild-run-index`, `project-record error`, `project-record carry`, `project-record resolve`, `project decision review confirm`, `decline` and `undo`, decision filings, review filings, and run commits on the canonical host. `project recover-ops` records an intent for itself too. `project recover-ops` can resume an interrupted write from its intent. Run source cleanup keeps its own journal, described in [Source cleanup](#source-cleanup).
 
 - `project new` writes its intent with the charter in `ops/<op_id>.payload`. It builds the project in a hidden temporary folder beside the destination, then renames that folder into place.
 - New tickets and records write `ops/<op_id>.json` first, with the content in `ops/<op_id>.payload`. Then they publish the file and mark the intent committed. When a closed ticket moves to `tickets/done/`, the close also removes the open copy.
@@ -786,6 +786,7 @@ These canonical writes record a durable intent in the state folder's `ops/` befo
 - `project rebuild-run-index` checks each planned row against the live folder before publishing or accepting the saved index. The folder path, producer, run ID, manifest SHA-256, and entry count must still match, and stored permissions must pass verification. The saved index must also hold exactly one planned row for every folder that passes verification now. A folder that started to pass after planning, for example because someone fixed its permissions, stops the write.
 
   Two verified folders in `work/` with the same producer and run ID also stop the write, even if the second folder arrived after planning. A failed check leaves the intent pending and does not change the index, even if the interrupted write already put it in place.
+- `project decision review confirm`, `decline` and `undo` save their lines and the real folder of the vault. Recovery adds the lines that are missing. When the vault is another folder by then, it writes nothing and the intent stays pending.
 - An archive writes its intent, moves the folder, sets `status: archived`, and records each step in the intent.
 - `project move` records both projects, both paths, and the item's SHA-256, or a folder's inode number, with any new content in `ops/<op_id>.payload`. It records three steps. The first moves the item, the second updates its content, pin, run index rows, and trace, and the third rewrites links in other files. Each attempt first checks that both projects are still active, unsealed, and in place. If the item changed since the plan, the write fails. `project ticket claim`, `project ticket close`, and a new filing of the same decision finish an interrupted move of their item first.
 - A decision filing records its destination, its pin, and any unassigned index row, with the record in `ops/<op_id>.payload`. It writes the record and reads it back before it writes the index row or the pin. Recovery finishes that plan without routing the decision again. If a later filing replaced the interrupted one, recovery finishes the replacement instead and counts the interrupted filing as recovered. See [Retry a decision filing](for-package-authors.md#retry-a-decision-filing).

@@ -523,17 +523,27 @@ Search runs on the canonical host, including the passage search, classifier call
 
 `decision-changes.jsonl` at the top of a vault has one JSON object on each line. Only `project` writes it.
 
-| Field            | What it holds                                                     |
-| ---------------- | ----------------------------------------------------------------- |
-| `schema`         | `projects.decision-change.v1`. Skip a line with another one.      |
-| `id`, `op_id`    | The ID of the finding, and of the write                           |
-| `action`, `at`   | `confirm`, `decline` or `undo`, and when                          |
-| `verdict`        | `replaced` or `part`, as confirmed. `null` for the other actions. |
-| `falls`          | For `part`, what is no longer valid                               |
-| `newer`, `older` | Each side: `path` inside the vault, and `text_sha256`             |
-| `proposal`       | What was proposed, as in the list                                 |
+| Field            | What it holds                                                          |
+| ---------------- | ---------------------------------------------------------------------- |
+| `schema`         | `projects.decision-change.v1`. Skip a line with another one.           |
+| `id`, `op_id`    | The ID of the finding, and of the write                                |
+| `action`, `at`   | `confirm`, `decline` or `undo`, and when                               |
+| `verdict`        | `replaced` or `part`, as confirmed. `null` for the other actions.      |
+| `falls`          | For `part`, what is no longer valid                                    |
+| `newer`, `older` | Each side: `path` inside the vault, `text_sha256`, and `record_sha256` |
+| `proposal`       | What was proposed, as in the list                                      |
 
-The last line about two paths counts, whichever of them it calls newer. `text_sha256` is the SHA-256 of a JSON array: title, question, the person's words and their note, or title, question and text for a record without marked words. When it no longer fits a side, the mark is older than the words, and a reader should show both decisions in full. The file quotes decisions of the whole vault. Whoever serves single projects must not pass on a line about a decision that the caller may not read.
+The last line about two paths counts, whichever of them it calls newer.
+
+`text_sha256` is the SHA-256 of a JSON array: title, question, the person's words and their note, or title, question and text for a record without marked words. A missing note is an empty string. Write the array in UTF-8 as `JSON.stringify` does: without spaces between the parts, and with letters such as `ü` as they are. For example, this array has the hash `d207674eeeee2f03be1f7eaff9e66a56d79d22462c493ebb7fd5d3267b06f070`:
+
+```json
+["Which port?", "May it be 8080?", "Yes, für alle", ""]
+```
+
+When the hash no longer fits a side, the mark is older than the words, and a reader should show both decisions in full. `record_sha256` also covers the ID, the time and the written links. `project` uses it to decide whether a finding can still be confirmed, and a reader can ignore it.
+
+The file quotes decisions of the whole vault. Whoever serves single projects must not pass on a line about a decision that the caller may not read.
 
 A search result carries the marks in these fields. Each hit has `changes`, a list of `id`, `verdict`, `falls`, `state` (`marked`, `words-changed` or `not-available`) and `by`, and `replacedBy`, which starts with the direct successor and ends with the valid decision. `replaced` holds the hits that became one line, and `replacedLeftOut` counts those that the settings hide.
 

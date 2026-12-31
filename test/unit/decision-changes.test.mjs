@@ -1,9 +1,11 @@
 // What the person said about a proposal: confirmed, declined or taken back. The mark stands in one file at the top of the
 // vault, and the searches read it.
 import assert from "node:assert/strict";
-import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { textHash } from "../../lib/decision-changes.mjs";
 import { newOpId } from "../../lib/io.mjs";
 import { readOpIntent, writeOpIntent } from "../../lib/ops.mjs";
 import { dispatchRpcOp, identifyCanonicalRequest } from "../../lib/rpc.mjs";
@@ -52,6 +54,28 @@ async function decision(env, ...args) {
 const search = (env, ...args) => decision(env, "search", "port", "--keyword", ...args);
 /** @param {any[]} list */
 const titles = (list) => list.map(({ title }) => title);
+
+/** The usual pair with IDs, in projects that can be moved. @param {Env} env */
+function movablePair(env) {
+  env.decision("web/port", { title: OLD, date: "2026-01-02", words: OLD_WORDS, id: recordId(1) });
+  env.decision("ops/socket", { title: NEW, date: "2026-01-12", words: NEW_WORDS });
+  for (const slug of ["web", "ops"]) {
+    writeFileSync(join(env.root, `main/projects/${slug}/PROJECT.md`), `---\nstatus: active\n---\n\n# ${slug}\n`);
+  }
+}
+
+/** As if the command had stopped before it wrote its line. @param {Env} env @param {string} opId */
+function interrupt(env, opId) {
+  rmSync(marksPath(env), { force: true });
+  const { committedAt: _, ...intent } = /** @type {any} */ (readOpIntent(env.stateDir, opId));
+  writeOpIntent(env.stateDir, { ...intent, status: "pending" });
+}
+
+/** @type {[string, string, (env: Env) => Promise<{ status: number | null, stderr: string }>][]} */
+const moves = [
+  ["project rename", "projects/site/decisions/port.md", (env) => env.project("rename", "web", "site")],
+  ["project move", "projects/ops/decisions/port.md", (env) => env.project("move", recordId(1), "--to", "ops")],
+];
 
 /** Runs a review command that may fail. @param {Env} env @param {...string} args */
 async function review(env, ...args) {
@@ -162,14 +186,29 @@ describe("project decision review confirm", () => {
       assert.equal(status, 0);
       assert.equal(lines(env).length, 1);
     }
-    rmSync(marksPath(env));
-    const { committedAt: _, ...intent } = /** @type {any} */ (readOpIntent(env.stateDir, opId));
-    writeOpIntent(env.stateDir, { ...intent, status: "pending" });
+    interrupt(env, opId);
     await env.json("undo", id);
     assert.deepEqual(
       lines(env).map(({ action }) => action),
       ["confirm", "undo"],
     );
+  });
+
+  it("leaves an interrupted confirmation alone while the name of its vault stands for another folder", async (t) => {
+    const { env, id } = await looked(t);
+    const opId = newOpId();
+    await env.json("confirm", id, "--op-id", opId);
+    interrupt(env, opId);
+    mkdirSync(join(env.root, "other/projects"), { recursive: true });
+    env.configure({}, { vaults: { main: { root: join(env.root, "other") } } });
+    const { status, stdout } = await env.project("recover-ops", "--json");
+    assert.equal(status, 1);
+    assert.match(JSON.parse(stdout).failed[0].error, /another folder/);
+    assert.equal(existsSync(join(env.root, "other/decision-changes.jsonl")), false);
+    assert.equal(readOpIntent(env.stateDir, opId)?.status, "pending");
+    env.configure({});
+    assert.equal((await env.project("recover-ops")).status, 0);
+    assert.equal(lines(env).length, 1);
   });
 
   it("works from another computer", async (t) => {
@@ -219,9 +258,85 @@ describe("project decision review decline and undo", () => {
     await env.json("undo", id);
     const after = await search(env);
     assert.deepEqual({ ...after, elapsedMs: 0 }, { ...before, elapsedMs: 0 });
-    assert.equal((await env.proposals())[0].id, id);
+    assert.deepEqual(
+      (await env.proposals()).map((one) => one.id),
+      [id],
+    );
     assert.equal((await env.json("undo", id)).results[0].status, "unchanged");
   });
+
+  for (const [name, place, move] of moves)
+    it(`opens the finding again after ${name}, and lists it once`, async (t) => {
+      const env = setup(t, { judges: [["one", "maker-a"]] });
+      movablePair(env);
+      env.answers("one", [replaced]);
+      await env.json("run");
+      const [{ id }] = await env.proposals();
+      await env.json("confirm", id);
+      const { status, stderr } = await move(env);
+      assert.equal(status, 0, stderr);
+      await env.json("undo", id);
+      const [open, ...more] = await env.proposals();
+      assert.deepEqual([open?.id, open?.older.title, open?.verdict, more], [id, OLD, "replaced", []]);
+      assert.equal((await env.json("confirm", id)).results[0].status, "confirmed");
+      await env.json("undo", id);
+      // The next look finds the pair at its new place, and only that finding is listed.
+      env.hold({ files: [place, "projects/ops/decisions/socket.md"].map((path) => ({ vault: "main", path })) });
+      assert.equal((await env.json("run")).proposed, 1);
+      assert.equal((await env.proposals()).length, 1);
+    });
+
+  it("opens the finding again without the state folder", async (t) => {
+    const { env, id } = await looked(t);
+    await env.json("decline", id);
+    rmSync(env.stateDir, { recursive: true });
+    await env.json("undo", id);
+    const open = await env.proposals();
+    assert.deepEqual(
+      open.map((one) => [one.id, one.older.title, one.answers[0].oldQuote]),
+      [[id, OLD, "Use port 8080"]],
+    );
+  });
+
+  /** @type {[string, { newer?: string, older?: string }, { newer?: string, older?: string }, string[]][]} */
+  const corrections = [
+    ["the newer decision", { newer: "supersedes" }, { newer: "amends" }, ["part"]],
+    ["the older decision", { older: "superseded_by" }, {}, []],
+  ];
+  for (const [side, before, after, verdicts] of corrections)
+    it(`does not bring a finding back once a link in ${side} was corrected`, async (t) => {
+      const env = setup(t, { judges: [] });
+      const write = (/** @type {{ newer?: string, older?: string }} */ { newer, older }) => {
+        const link = (/** @type {string | undefined} */ field, /** @type {number} */ to) =>
+          field ? `${field}: ["${recordId(to)}"]\n` : "";
+        const [first, second] = [link(older, 2), link(newer, 1)];
+        env.decision("web/port", { title: OLD, date: "2026-01-02", words: OLD_WORDS, id: recordId(1), front: first });
+        env.decision("ops/socket", {
+          title: NEW,
+          date: "2026-01-12",
+          words: NEW_WORDS,
+          id: recordId(2),
+          front: second,
+        });
+      };
+      write(before);
+      await env.json("run");
+      const [{ id }] = await env.proposals();
+      await env.json("confirm", id);
+      await env.json("undo", id);
+      write(after);
+      assert.deepEqual(await env.proposals(), []);
+      assert.equal((await review(env, "confirm", id)).status, 1);
+      await env.json("run");
+      const now = await env.proposals();
+      assert.deepEqual(
+        now.map(({ verdict }) => verdict),
+        verdicts,
+      );
+      assert.ok(!now.some((one) => one.id === id));
+      assert.equal((await review(env, "confirm", id)).status, 1);
+      assert.equal((await search(env)).replaced.length, 0);
+    });
 
   it("needs only the file to take a mark back", async (t) => {
     const { env, id } = await looked(t);
@@ -262,6 +377,13 @@ describe("project decision review decline and undo", () => {
   });
 });
 
+it("hashes the words as the page for package authors says", () => {
+  const page = readFileSync(new URL("../../docs/for-package-authors.md", import.meta.url), "utf8");
+  const [title, question_text, owner_words] = JSON.parse(/^\["Which port\?".*$/m.exec(page)?.[0] ?? "[]");
+  const row = /** @type {any} */ ({ title, question_text, owner_words, owner_note: null });
+  assert.ok(page.includes(`\`${textHash(row)}\``));
+});
+
 describe("a search with marks", () => {
   it("shows a replaced decision as one line with its successor", async (t) => {
     const { env, id } = await looked(t);
@@ -286,6 +408,33 @@ describe("a search with marks", () => {
       env.configure({}, { replacedDecisions: form });
       const found = await decision(env, "search", "8080", "--keyword");
       assert.deepEqual([found.hits, titles(found.replaced), titles(found.relatedNewer)], [[], [OLD], [NEW]], form);
+    }
+  });
+
+  it("shows a replaced one and its successor when the classifier fails and nothing else has the words", async (t) => {
+    const { env, id } = await looked(t);
+    await env.json("confirm", id);
+    const server = createServer((request, response) => {
+      request.resume();
+      response.writeHead(500).end();
+    });
+    await new Promise((done) => server.listen(0, "127.0.0.1", () => done(null)));
+    t.after(() => server.close());
+    const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
+    const classifier = { url: `http://127.0.0.1:${port}`, model: "stand-in" };
+    for (const form of ["line", "hide"]) {
+      env.configure({}, { passageSearch: undefined, classifier, replacedDecisions: form });
+      // Over all vaults, the empty one has answered, so the search counts as done in part.
+      for (const [status, ...where] of /** @type {[number, ...string[]][]} */ ([[1, "--vault", "main"], [0]])) {
+        const args = ["decision", "search", "8080", "--semantic", ...where];
+        const { stdout, ...run } = await env.project(...args, "--json");
+        assert.equal(run.status, status);
+        const found = JSON.parse(stdout);
+        assert.deepEqual([titles(found.replaced), titles(found.relatedNewer)], [[OLD], [NEW]], `${form} ${where}`);
+        const shown = await env.project(...args);
+        assert.equal(shown.status, status);
+        assert.ok(shown.stdout.includes(OLD) && shown.stdout.includes(NEW_WORDS), `${form} ${where}`);
+      }
     }
   });
 
@@ -407,28 +556,17 @@ describe("a search with marks", () => {
 });
 
 describe("a mark after its decisions moved", () => {
-  /** @type {[string, (env: Env) => Promise<{ status: number | null, stderr: string }>][]} */
-  const moves = [
-    ["project rename", (env) => env.project("rename", "web", "site")],
-    ["project move", (env) => env.project("move", recordId(1), "--to", "ops")],
-  ];
-  for (const [name, move] of moves)
+  for (const [name, , move] of moves)
     it(`still fits after ${name}`, async (t) => {
       const env = setup(t, { judges: [["one", "maker-a"]] });
-      env.decision("web/port", { title: OLD, date: "2026-01-02", words: OLD_WORDS, id: recordId(1) });
-      env.decision("ops/socket", { title: NEW, date: "2026-01-12", words: NEW_WORDS });
-      for (const slug of ["web", "ops"]) {
-        writeFileSync(join(env.root, `main/projects/${slug}/PROJECT.md`), `---\nstatus: active\n---\n\n# ${slug}\n`);
-      }
+      movablePair(env);
       env.answers("one", [replaced]);
       await env.json("run");
       const [{ id }] = await env.proposals();
       const opId = newOpId();
       await env.json("confirm", id, "--op-id", opId);
       // A confirmation that was interrupted before the move has to end up at the new place too.
-      rmSync(marksPath(env));
-      const { committedAt: _, ...intent } = /** @type {any} */ (readOpIntent(env.stateDir, opId));
-      writeOpIntent(env.stateDir, { ...intent, status: "pending" });
+      interrupt(env, opId);
       const { status, stderr } = await move(env);
       assert.equal(status, 0, stderr);
       const found = await search(env);

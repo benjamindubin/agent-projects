@@ -31,6 +31,9 @@
     "decision_review_vault_detail": "decisionReview.vaults: vault {vault} is not configured",
     "decision_review_not_open": "{id} is not open. One of its decisions has changed, or it never was in the list. \"project decision review list\" shows the open ones.",
     "decision_review_not_decided": "{id} is neither confirmed nor declined. \"project decision review list --done\" shows those that are.",
+    "decision_review_as_detail": "must be replaced or part",
+    "decision_review_falls_detail": "takes words, together with --as part",
+    "decision_changes_other_folder": "The vault {vault} is another folder now. This answer belongs to {root}, so nothing was written. Set the vault back to that folder, then run project recover-ops.",
     "decision_review_needs_falls": "{id} does not say what is no longer valid. Confirm it with --as part --falls \"WORDS\", or with --as replaced.",
     "decision_deep_requires_semantic": "Pass --semantic with --deep.",
     "invalid_settings": "Invalid settings in {path}: {detail}.",
@@ -148,6 +151,7 @@
     "passage_search_vault_detail": "passageSearch.vaultPlaces: vault {vault} is not configured"
   },
   "warnings": {
+    "decision_changes_unread": "cannot read line {lines}",
     "decision_review_only_links": "Only decisions that name each other were looked at. Set decisionReview.judges, and passageSearch or classifier, to find the others.",
     "decision_review_gaps": "For {count} decisions, the search could not look at every older one, for example because a file is not in its index yet. The next run searches for them again.",
     "decision_review_unread": "{judge} gave no answer that can be read for \"{title}\", so the next run asks again: {path}",

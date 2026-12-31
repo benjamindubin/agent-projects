@@ -241,7 +241,7 @@
         },
         {
           "name": "decision",
-          "does": "searches, lists, and displays filed project decisions without writing inside any vault",
+          "does": "searches, lists and shows filed project decisions, and records what the user says about replaced ones",
           "options": [],
           "subcommands": [
             {
