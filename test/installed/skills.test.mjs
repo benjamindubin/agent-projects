@@ -16,6 +16,7 @@ import {
 import { basename, dirname, join, resolve } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { pathWithoutPi } from "../helpers/path-without-pi.mjs";
 import { runCommand } from "../helpers/run-command.mjs";
 import { tempDir } from "../helpers/temp.mjs";
 
@@ -30,10 +31,11 @@ function makeHome(t, programs = [".pi/agent", ".claude"]) {
   mkdirSync(home);
   for (const folder of programs) mkdirSync(join(home, folder), { recursive: true });
   const config = join(home, ".config/projects/settings.json");
+  const PATH = pathWithoutPi(join(temp, "programs"));
   /** @param {string[]} args @param {{ code?: number, env?: NodeJS.ProcessEnv }} [want] */
   const setup = async (args, { code = 0, env = {} } = {}) => {
     /** @type {NodeJS.ProcessEnv} */
-    const clean = { PATH: process.env.PATH, TMPDIR: process.env.TMPDIR, HOME: home, ...env };
+    const clean = { PATH, TMPDIR: process.env.TMPDIR, HOME: home, ...env };
     const run = await runCommand(join(REPO, "script/setup"), args, { env: clean, cwd: temp });
     assert.equal(run.status, code, run.stdout + run.stderr);
     return run.stdout + run.stderr;
@@ -42,6 +44,7 @@ function makeHome(t, programs = [".pi/agent", ".claude"]) {
     home,
     temp,
     config,
+    PATH,
     setup,
     pi: join(home, ".pi/agent/skills"),
     claude: join(home, ".claude/skills"),
@@ -84,7 +87,7 @@ it("--skills off removes the links, keeps the other settings, and lasts through 
   await h.setup(["--skills", "off"]);
   assert.deepEqual(h.settings(), { ...before, agentSkills: false });
   await h.setup([]);
-  assert.match(await h.setup(["--check"]), /skills are off/);
+  assert.match(await h.setup(["--check"]), /skills and the Pi tool are off/);
   assert.deepEqual([linked(h.pi), linked(h.claude)], [[], []]);
   await h.setup(["--skills", "on"]);
   assert.deepEqual([linked(h.pi), linked(h.claude)], [SKILLS, SKILLS]);
@@ -389,7 +392,7 @@ it("takes over the links it recorded, even while the folder they point into is s
     cpSync(join(REPO, part), join(old, part), { recursive: true });
   symlinkSync(join(REPO, "node_modules"), join(old, "node_modules"));
   const first = await runCommand(join(old, "script/setup"), ["--skills", "on"], {
-    env: { PATH: process.env.PATH, HOME: h.home },
+    env: { PATH: h.PATH, HOME: h.home },
   });
   assert.equal(first.status, 0, first.stderr);
   assert.equal(realpathSync(join(h.claude, ONE)), realpathSync(join(old, "skills", ONE)));

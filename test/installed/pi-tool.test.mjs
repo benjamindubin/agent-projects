@@ -1,19 +1,10 @@
 // script/setup and the Pi tool decision_search: added to Pi with Pi's own command, and only our own taken out again.
 import assert from "node:assert/strict";
-import {
-  chmodSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { pathWithoutPi } from "../helpers/path-without-pi.mjs";
 import { runCommand } from "../helpers/run-command.mjs";
 import { tempDir } from "../helpers/temp.mjs";
 
@@ -36,18 +27,13 @@ writeFileSync(file, JSON.stringify({ ...now, packages: verb === "install" ? [...
 function makeHome(t, { pi = true, folder = true } = {}) {
   const home = realpathSync(tempDir("projects-pi-setup-", t));
   const programs = join(home, "programs");
-  mkdirSync(programs);
+  const PATH = pathWithoutPi(programs);
   const settings = join(home, ".pi/agent/settings.json");
   if (folder) mkdirSync(dirname(settings), { recursive: true });
   if (pi) {
     writeFileSync(join(programs, "pi"), PI);
     chmodSync(join(programs, "pi"), 0o755);
   }
-  // Without the Pi of this computer.
-  const path = (process.env.PATH ?? "").split(delimiter).filter((one) => !existsSync(join(one, "pi")));
-  // Pi can stand beside node, so node comes in by a link of its own.
-  symlinkSync(process.execPath, join(programs, "node"));
-  const PATH = [programs, ...path].join(delimiter);
   /** @param {string[]} args @param {{ code?: number, root?: string, env?: NodeJS.ProcessEnv }} [want] */
   const setup = async (args, { code = 0, root = REPO, env = {} } = {}) => {
     const run = await runCommand(join(root, "script/setup"), args, {
@@ -140,6 +126,8 @@ it("says how to add the tool when there is no command pi", async (t) => {
   const said = await h.setup(["--backend", "cwd"]);
   assert.match(said, /Put pi on your PATH, then run script\/setup again/);
   assert.equal(h.packages(), null);
+  // Setup did all it could, so the check says the same and does not fail.
+  assert.match(await h.setup(["--check"]), /Put pi on your PATH, then run script\/setup again/);
 });
 
 it("keeps the entry when the person turned the tool off after setup added it", async (t) => {
@@ -163,4 +151,16 @@ it("leaves the same entry in the settings of another Pi folder", async (t) => {
   writeFileSync(join(other, "settings.json"), JSON.stringify({ packages: [REPO] }));
   await h.setup(["--uninstall"], { env: { PI_CODING_AGENT_DIR: other } });
   assert.deepEqual(h.changes(), ["install"]);
+});
+
+it("an uninstall that cannot reach Pi stops before it changes anything", async (t) => {
+  const h = makeHome(t);
+  await h.setup(["--backend", "cwd"]);
+  const skills = join(dirname(h.settings), "skills");
+  const before = readdirSync(skills);
+  assert.ok(before.length > 0);
+  await h.setup(["--uninstall"], { code: 1, env: { PI_FAILS: "1" } });
+  assert.deepEqual([h.packages(), readdirSync(skills)], [[REPO], before]);
+  await h.setup(["--uninstall"]);
+  assert.deepEqual([h.packages(), readdirSync(skills)], [[], []]);
 });
