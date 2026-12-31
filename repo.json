@@ -382,7 +382,12 @@
       "subcommands": []
     }
   ],
-  "pi_tools": [],
+  "pi_tools": [
+    {
+      "name": "decision_search",
+      "does": "Finds a decision that the user already made, by its words or its meaning, and returns the answer with its date and file"
+    }
+  ],
   "slash_commands": [],
   "preferences": [
     {
