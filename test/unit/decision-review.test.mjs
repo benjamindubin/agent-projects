@@ -2,7 +2,7 @@
 // programs: each reads what it answers from a file, and writes down what it was asked.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { setTimeout as rest } from "node:timers/promises";
@@ -140,6 +140,7 @@ function setup(
   hold();
   const env = {
     root,
+    zone,
     stateDir,
     settings,
     configure,
@@ -154,7 +155,7 @@ function setup(
     /** @param {string[]} args */
     project: (...args) =>
       runCommand(PROJECT, ["--config", cfgPath, "--state-dir", stateDir, ...args], {
-        env: { ...process.env, ...(zone ? { TZ: zone } : {}) },
+        env: { ...process.env, ...(env.zone ? { TZ: env.zone } : {}) },
       }),
     command: [PROJECT, "--config", cfgPath, "--state-dir", stateDir],
     /** @param {string[]} args @returns {Promise<any>} */
@@ -233,11 +234,10 @@ describe("the decisionReview settings", () => {
       assert.throws(() => env.configure(group), message);
     });
 
-  it("keep a folder of that name free only while the look is on", (t) => {
+  it("take no further folder away from unassignedRoot", (t) => {
     const env = setup(t);
     const unassignedRoot = join(env.stateDir, "decision-review");
-    assert.equal(env.configure(null, { unassignedRoot }).decisionReview, null);
-    assert.throws(() => env.configure({}, { unassignedRoot }), /overlaps runtime state/);
+    assert.equal(env.configure({}, { unassignedRoot }).unassignedRoot, unassignedRoot);
   });
 
   it("say how to turn the look on", async (t) => {
@@ -384,6 +384,21 @@ describe("project decision review run", () => {
     assert.equal((await env.proposals())[0].answers[0].oldQuote, "Use port 8080 when load > 5 * 3");
   });
 
+  for (const [what, words, quote, proposed] of /** @type {[string, string, string, number][]} */ ([
+    ["refuses a sign that the program added", "Refuse 5 requests", "> 5 requests", 0],
+    ["refuses a sign that only marks the record's quotation", "5 requests", "> 5 requests", 0],
+    ["accepts a sign that the person wrote", "Refuse > 5 requests", "> 5 requests", 1],
+    ["accepts a sign that the person began with", "> 5 requests", "> 5 requests", 1],
+    ["refuses emphasis that the program added", "Refuse 5 requests", "Refuse **5** requests", 0],
+  ]))
+    it(`${what} in a quotation`, async (t) => {
+      const env = setup(t, { judges: [["one", "maker-a"]] });
+      env.pair();
+      env.decision("web/port", { title: OLD, date: "2026-01-02", words });
+      env.answers("one", [{ ...replaced, old_quote: quote }]);
+      assert.equal((await env.json("run")).proposed, proposed);
+    });
+
   it("drops what a program takes back when it is asked again", async (t) => {
     const env = setup(t, { judges: [["one", "maker-a"]] });
     env.pair();
@@ -456,6 +471,85 @@ describe("project decision review run", () => {
     assert.deepEqual(await env.proposals(), []);
     await env.json("run");
     assert.notEqual((await env.proposals())[0].id, whole.id);
+  });
+
+  for (const [what, after] of [
+    ["", ""],
+    [", also when the newer one only mentioned it before", `\n## Context\n\nSee ${recordId(1)}.\n`],
+  ])
+    it(`looks again when an older decision names what replaced it${what}`, async (t) => {
+      const env = setup(t, { judges: [] });
+      const older = (front = "") =>
+        env.decision("web/port", { title: OLD, date: "2026-01-02", words: OLD_WORDS, id: recordId(1), front });
+      older();
+      env.decision("ops/socket", { title: NEW, date: "2026-01-12", words: NEW_WORDS, id: recordId(3), after });
+      await env.json("run");
+      assert.deepEqual(await env.proposals(), []);
+      older(`superseded_by: ["${recordId(3)}"]\n`);
+      assert.equal((await env.json("run")).looked, 1);
+      assert.equal((await env.proposals())[0].verdict, "replaced");
+      older();
+      assert.deepEqual(await env.proposals(), []);
+      assert.equal((await env.json("run")).looked, 1);
+    });
+
+  it("looks again when a decision gets another ID, because the list shows it", async (t) => {
+    const env = setup(t, { judges: [["one", "maker-a"]] });
+    env.pair();
+    env.answers("one", [replaced]);
+    await env.json("run");
+    const [first] = await env.proposals();
+    env.decision("web/port", { title: OLD, date: "2026-01-02", words: OLD_WORDS, id: recordId(1) });
+    assert.deepEqual(await env.proposals(), []);
+    assert.equal((await env.json("run")).looked, 1);
+    const [now] = await env.proposals();
+    assert.equal(now.older.decisionId, recordId(1));
+    assert.notEqual(now.id, first.id);
+  });
+
+  it("looks again once a record can be read that could not be, and not before", async (t) => {
+    const env = setup(t, { judges: [["one", "maker-a"]] });
+    env.pair();
+    const second = join(env.root, "second-name.md");
+    // A file with two names is refused, because the other name may lie outside the vault.
+    linkSync(join(env.root, "main/projects/web/decisions/port.md"), second);
+    env.answers("one", [replaced]);
+    const run = await env.json("run");
+    assert.deepEqual([run.looked, run.proposed, run.scanErrors.length], [1, 0, 1]);
+    const searches = env.searches().length;
+    assert.equal((await env.json("run")).looked, 0);
+    assert.equal(env.searches().length, searches);
+    rmSync(second);
+    assert.equal((await env.json("run")).proposed, 1);
+    assert.equal((await env.json("run")).looked, 0);
+  });
+
+  it("asks nothing again in another time zone, unless the order of two decisions changes", async (t) => {
+    const env = setup(t, { judges: [["one", "maker-a"]], zone: "America/New_York" });
+    // January 11 in New York, January 12 in Berlin.
+    env.decision("ops/socket", {
+      title: NEW,
+      date: "2026-01-12",
+      words: NEW_WORDS,
+      front: 'answered_at: "2026-01-12T01:25:00Z"\n',
+    });
+    const older = (/** @type {string} */ date) => env.decision("web/port", { title: OLD, date, words: OLD_WORDS });
+    older("2026-01-02");
+    env.answers("one", [replaced]);
+    await env.json("run");
+    env.zone = "Europe/Berlin";
+    assert.equal((await env.proposals()).length, 1);
+    assert.equal((await env.json("run")).looked, 0);
+
+    env.zone = "America/New_York";
+    older("2026-01-11");
+    await env.json("run");
+    const orders = async () => (await env.proposals()).map(({ order }) => order);
+    assert.deepEqual(await orders(), ["unclear"]);
+    env.zone = "Europe/Berlin";
+    assert.deepEqual(await orders(), []);
+    await env.json("run");
+    assert.deepEqual(await orders(), ["known"]);
   });
 
   it("looks again when a model program is added, also without a search by meaning", async (t) => {

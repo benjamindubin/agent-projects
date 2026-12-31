@@ -503,14 +503,16 @@ Finds older decisions that a newer one replaced or changed, and lists them for y
 
 `run` looks at each decision dated on or after `since` that it has not looked at yet, however the decision was filed. It takes the oldest first. For each one it does this:
 
-1. It finds older decisions in the same vault: those that name each other, and those that the search by meaning brings up. Two decisions of one day are compared too, unless their times say which is newer, and the list then says that the order is not recorded.
+1. It finds older decisions in the same vault: those that name each other, and those that the search by meaning brings up. When both decisions of one day have a time, only the earlier one counts as older. When one of them has none, they are compared too, and the list says that the order is not recorded.
 2. It asks each model program which of them the newer decision replaces, changes in part, or leaves as they are.
 3. It checks the quotations. Both have to stand letter for letter in the title, the question or your own words. What an agent wrote does not count. If one does not, or if a change in part does not say what falls, it asks that program once more. What fails again is left out and counted.
 4. It saves the result in the state folder.
 
 A program that is asked again answers the whole question again, and only that second answer counts. When the second one cannot be read, the first one does.
 
-A decision is looked at again when its title, its question, your words, its date or its written links change, or those of an older decision that it was said to replace. An added interpretation changes nothing by itself. A look without a search or without a model program is repeated once you add it. When the search could not look at every older decision, the run says so. The next run searches again, and asks the programs only when it finds others.
+A decision is looked at again when its title, its question, your words, its ID, its date or its written links change. The same holds for an older decision that is linked with it or that it was said to replace, and when their order changes. An added interpretation changes nothing by itself. A look without a search or without a model program is repeated once you add it.
+
+When the search could not look at every older decision, the run says so. The next run searches again, and asks the programs only when it finds others. It also searches again once a file can be read that could not be read before.
 
 `--vault`, `--project` and `--since` take the place of the settings for one run. `--dry-run` says how many decisions are left to look at, and starts no program. A second `run` waits until the first has ended.
 
