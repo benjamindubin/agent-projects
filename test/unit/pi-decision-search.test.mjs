@@ -65,6 +65,34 @@ it("answers what the command answers, in the vault and project that the call nam
   }
 });
 
+it("looks in a period, and puts the newest first when the call asks for it", async (t) => {
+  const h = makeHome(t);
+  const folder = join(h.root, "main", "projects", "alpha", "decisions");
+  const later = "dec-cccccccccccc";
+  writeFileSync(
+    join(folder, `2026-02-03-format-${later}.md`),
+    decisionText(later).replaceAll("2026-02-01", "2026-02-03"),
+  );
+  const query = "Which format?";
+  for (const [params, args, found] of /** @type {[Record<string, unknown>, string[], string[]][]} */ ([
+    [{ since: "2026-02-03" }, ["--since", "2026-02-03"], [later]],
+    [{ until: "2026-02-01" }, ["--until", "2026-02-01"], [h.ids.main]],
+    [{ since: "2026-02-03", until: "2026-02-03" }, ["--since", "2026-02-03", "--until", "2026-02-03"], [later]],
+    [{ since: "2026-03-01", until: "2026-03-07" }, ["--since", "2026-03-01", "--until", "2026-03-07"], []],
+    [{ newestFirst: true }, ["--sort", "recent"], [later, h.ids.main]],
+    [{ newestFirst: false }, [], [h.ids.main, later]],
+  ])) {
+    const wanted = await h.command(["--vault", "main", ...args, query]);
+    assert.equal(wanted.status, 0, wanted.stderr);
+    const text = (await h.call({ query, vault: "main", ...params })).content[0].text;
+    assert.equal(text, `${wanted.stderr}${wanted.stdout}`.trim());
+    const ids = [...new Set(text.match(/dec-[a-c]{12}/g) ?? [])];
+    assert.deepEqual(params.newestFirst ? ids : ids.sort(), params.newestFirst ? found : [...found].sort());
+  }
+  const wanted = await h.command(["--since", "last week", query]);
+  await assert.rejects(h.call({ query, since: "last week" }), { message: wanted.stderr.trim() });
+});
+
 it("takes a question that starts like an option as a question", async (t) => {
   const h = makeHome(t);
   const { content } = await h.call({ query: "--format" });
