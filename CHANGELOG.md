@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- `project decision search` looks in every vault when `--vault` names none, and ranks their decisions together. It used to look only in the default vault. Over RPC, a request asks for that with `allVaults`. Without the field, the default vault is searched as before.
+- Pi sessions have a tool, `decision_search`, that finds a decision you already made. The agent sees it from the first message, also when [agent-toolshed](https://github.com/benjamindubin/agent-toolshed) hides other tools. `script/setup` adds it to Pi, and `--skills off` leaves it out together with the skills.
 - `project decision search` can ask another program that searches your vaults by meaning. Name it in the new setting `passageSearch`. The results keep the program's order, say that they come from the vault search, and still show what amends a decision. When the best score is below `passageSearch.weakScore`, they begin with a note that perhaps no decision fits. If the program cannot answer, the command says why and searches with the classifier or keywords as before. Without the setting, nothing changes.
 - When `project decision search` works with the classifier, it reads the token file again before every request, so a replaced token takes effect during a search. A token file that turns unusable during a search stops it with `invalid_token_file`.
 - When the classifier's answer is cut off halfway over HTTP, the search warns and shows keyword matches. It used to report an invalid answer.

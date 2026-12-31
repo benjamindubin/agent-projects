@@ -4,11 +4,11 @@
     "checkJs": true,
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "target": "ES2022",
+    "target": "ES2024",
     "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true
   },
-  "include": ["lib/**/*.mjs", "test/**/*.mjs"]
+  "include": ["lib/**/*.mjs", "pi/**/*.mjs", "test/**/*.mjs"]
 }

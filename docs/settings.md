@@ -43,13 +43,21 @@ A settings file in `local` mode that lists no vaults uses the same `default` vau
 
 ## agentSkills
 
-`agentSkills` is `true` or `false`, and `true` when it is not set. It says whether `script/setup` links the [skills](../README.md#the-skills) into Pi and Claude Code. `script/setup --skills off` and `script/setup --skills on` change it and the links, and do nothing else. Beside an option that installs, such as `--backend`, setup does the whole install with that choice. Later runs of setup keep the choice. Start a new session afterwards.
+`agentSkills` is `true` or `false`, and `true` when it is not set. It says whether `script/setup` links the [skills](../README.md#the-skills) into Pi and Claude Code, and adds [the decision search](#the-decision-search-in-pi) to Pi. `script/setup --skills off` and `script/setup --skills on` change it and what it adds, and do nothing else. Beside an option that installs, such as `--backend`, setup does the whole install with that choice. Later runs of setup keep the choice. Start a new session afterwards.
 
 Setup links them into each program that has a folder on this computer: `~/.pi/agent/skills` for Pi, and `~/.claude/skills` for Claude Code. If `PI_CODING_AGENT_DIR` or `CLAUDE_CONFIG_DIR` is set, it replaces `~/.pi/agent` or `~/.claude`.
 
 If a program already has a skill with the same name, setup says where that one is and leaves its own out. It never changes an entry that is not its own. A link is its own when it points into this clone, when it still points where setup recorded it, or when it is dangling, has one of these skill names, and ends in `skills/` and that name. A copy that Pi's settings leave out with `-` or `!` does not count, unless the pattern has wildcards.
 
-`script/setup --check` fails when a link is missing, and when one is still there that the choice or another copy has made unnecessary. `script/setup` corrects both.
+For the decision search, setup runs `pi install` with the path of this clone, unless Pi has the clone already. It takes out only an entry that it added. When the clone has moved, setup replaces the entry of the old place.
+
+`script/setup --check` fails when a link or the decision search is missing, and when one is still there that the choice or another copy has made unnecessary. `script/setup` corrects both. When setup cannot find the command `pi`, the check says so and does not fail for the missing decision search.
+
+### The decision search in Pi
+
+Pi sessions have a tool, `decision_search`. It gives the same answer as `project decision search`, and the agent sees it from the first message, so it can look before it asks you something you have already settled. A call can name one vault or one project.
+
+Setup adds the tool with `pi install`. To keep the skills and turn off the tool, change the entry of this clone in `packages` in Pi's `settings.json` to `{ "source": "THE SAME PATH", "extensions": [] }`. Setup leaves that entry as it is.
 
 ## Choose a backend with script/setup
 
@@ -121,7 +129,7 @@ The settings file is one JSON object. Every key is optional. A key you leave out
 | `passageSearch`        | object or null   | `null`                                    | Optional program that finds decisions by meaning. See [Passage search](#passage-search).                                                                                                        |
 | `indexOpenMaxRetries`  | integer          | `5`                                       | How many times in all a command tries to open the decision index when another command replaces the index while it is being opened. After the last try, the command locks the index and goes on. |
 | `reservedDirDenyUsers` | array of strings | `[]`                                      | The macOS accounts, by user name, that may not open project `work/` folders. See [Reserved directories](#reserved-directories).                                                                 |
-| `agentSkills`          | boolean          | `true`                                    | Whether setup links the skills into Pi and Claude Code. See [`agentSkills`](#agentskills).                                                                                                      |
+| `agentSkills`          | boolean          | `true`                                    | Whether setup adds the skills to Pi and Claude Code, and the decision search to Pi. See [`agentSkills`](#agentskills).                                                                          |
 | `repositoryOwners`     | array of strings | `[]`                                      | Owner names that are the same account, such as the old and new name after a rename. Letter case does not matter. See [Repositories](reference.md#repositories).                                 |
 | `vaults`               | object           | `{}`                                      | Vault names mapped to [vault settings](#vaults)                                                                                                                                                 |
 | `folderMap`            | array            | `[]`                                      | [Folder map entries](#folder-map) that route filings from a code folder to a project                                                                                                            |

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { CLI_CAPABILITIES } from "../../lib/cli-args.mjs";
 import { SETTINGS_DEFAULTS } from "../../lib/settings.mjs";
+import piTool from "../../pi/decision-search.mjs";
 
 /** @typedef {{name: string, does: string, options: string[], subcommands: ManifestCommand[]}} ManifestCommand */
 /** @typedef {{name: string, default: string, where: string}} Preference */
@@ -116,8 +117,14 @@ describe("repository CLI capabilities", () => {
     assert.deepEqual([...manifest.preferences].sort(byName), expected.sort(byName));
   });
 
-  it("declares no Pi tools or slash commands", () => {
-    assert.deepEqual(manifest.pi_tools, []);
+  it("declares the Pi tools that the extension registers, and no slash commands", () => {
+    /** @type {string[]} */
+    const tools = [];
+    piTool({ events: { on() {} }, registerTool: (/** @type {{ name: string }} */ { name }) => tools.push(name) }, {});
+    assert.deepEqual(
+      /** @type {{ name: string }[]} */ (manifest.pi_tools).map(({ name }) => name),
+      tools,
+    );
     assert.deepEqual(manifest.slash_commands, []);
   });
 

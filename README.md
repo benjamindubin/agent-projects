@@ -31,7 +31,7 @@ script/setup
 
 After an update, run the last two commands again.
 
-Setup links the commands into `$HOME/.local/bin` and the skills into the skills folders of Pi and Claude Code, if you use them. If that directory is not on your path, setup prints the line to add to your shell profile. Keep the clone where it is, because everything runs from there.
+Setup links the commands into `$HOME/.local/bin` and the skills into the skills folders of Pi and Claude Code, if you use them. Pi also gets [a decision search](docs/settings.md#the-decision-search-in-pi). If that directory is not on your path, setup prints the line to add to your shell profile. Keep the clone where it is, because everything runs from there.
 
 Setup also writes [a small file](docs/reference.md#the-entry-for-agent-toolshed) that tells other programs what `project` does.
 
@@ -53,22 +53,22 @@ To change the answer later, run `script/setup --reconfigure`. Setup keeps a copy
 
 The options and the reference call a folder that holds projects a **vault**. A vault has a [kind](docs/settings.md#vaults), which sets what else may be in it. The default, `generic`, allows anything.
 
-| Flag                                                | What it does                                                                               |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `--check`                                           | Checks the links and the entry file, prints where commands write, and changes nothing.     |
-| `--uninstall`                                       | Removes what setup installed. See [Uninstall](#uninstall).                                 |
-| `--skills on`, `--skills off`                       | Links the skills or removes the links, and keeps that choice. Alone, it does nothing else. |
-| `--reconfigure`                                     | Asks the question again, or applies `--backend`, when a settings file already exists.      |
-| `--backend cwd`, `--backend local`, `--backend ssh` | Picks the answer without asking.                                                           |
-| `--vault-root PATH`                                 | Names the folder for `local`, which needs it.                                              |
-| `--vault-name NAME`                                 | Names the vault. The default is `default`.                                                 |
-| `--vault-kind KIND`                                 | Sets the vault kind for `local`. The default is `generic`.                                 |
-| `--remote-host HOST`                                | Names the computer for `ssh`, which needs it.                                              |
-| `--remote-key PATH`                                 | Names the SSH private key for `ssh`, which needs it.                                       |
-| `--remote-command CMD`                              | Sets the command run there. The default is `project-rpc`.                                  |
-| `--known-hosts PATH`                                | Names the SSH known hosts file for `ssh`.                                                  |
-| `--bin-dir DIR`                                     | Links the commands into `DIR` instead of `~/.local/bin`.                                   |
-| `--help`, `-h`                                      | Prints usage.                                                                              |
+| Flag                                                | What it does                                                                           |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `--check`                                           | Checks the links and the entry file, prints where commands write, and changes nothing. |
+| `--uninstall`                                       | Removes what setup installed. See [Uninstall](#uninstall).                             |
+| `--skills on`, `--skills off`                       | Adds or removes the skills and the Pi tool, and keeps that choice.                     |
+| `--reconfigure`                                     | Asks the question again, or applies `--backend`, when a settings file already exists.  |
+| `--backend cwd`, `--backend local`, `--backend ssh` | Picks the answer without asking.                                                       |
+| `--vault-root PATH`                                 | Names the folder for `local`, which needs it.                                          |
+| `--vault-name NAME`                                 | Names the vault. The default is `default`.                                             |
+| `--vault-kind KIND`                                 | Sets the vault kind for `local`. The default is `generic`.                             |
+| `--remote-host HOST`                                | Names the computer for `ssh`, which needs it.                                          |
+| `--remote-key PATH`                                 | Names the SSH private key for `ssh`, which needs it.                                   |
+| `--remote-command CMD`                              | Sets the command run there. The default is `project-rpc`.                              |
+| `--known-hosts PATH`                                | Names the SSH known hosts file for `ssh`.                                              |
+| `--bin-dir DIR`                                     | Links the commands into `DIR` instead of `~/.local/bin`.                               |
+| `--help`, `-h`                                      | Prints usage.                                                                          |
 
 [Choose a backend with script/setup](docs/settings.md#choose-a-backend-with-scriptsetup) says what setup writes for each answer.
 
@@ -145,7 +145,7 @@ The last line is for agents. Pi gives each session an ID, and a program that fil
 | `project ticket list`                                      | Lists tickets                                                                                                     |
 | `project ticket claim <id>`                                | Marks a ticket in progress, after checking its blockers                                                           |
 | `project ticket close <id>`                                | Closes a ticket and moves it to `tickets/done/`                                                                   |
-| `project decision search <query>`                          | Finds filed decisions by keyword, decision ID, or meaning within one vault                                        |
+| `project decision search <query>`                          | Finds filed decisions by keyword, decision ID, or meaning                                                         |
 | `project decision list`                                    | Lists filed decisions in one vault, newest first                                                                  |
 | `project decision show <id>`                               | Shows one filed decision by ID or file key                                                                        |
 | `project extract-run <dir> --to <dir>`                     | Rebuilds a filed run folder with its original names                                                               |
@@ -184,7 +184,7 @@ A skill is a page of instructions that an agent loads when needed.
 | `to-tickets`      | Breaks a spec into tickets                                  |
 | `handoff`         | Leaves a record for the next session                        |
 
-Start one by name with `/skill:handoff` in Pi, or `/handoff` in Claude Code. `grill-with-docs` and `wayfinder` start only that way. `script/setup --skills off` takes the skills out again, and `--skills on` puts them back.
+Start one by name with `/skill:handoff` in Pi, or `/handoff` in Claude Code. `grill-with-docs` and `wayfinder` start only that way. `script/setup --skills off` takes them out again.
 
 `domain-modeling`, `grilling`, `to-spec`, `to-tickets` and `wayfinder` contain text from [mattpocock/skills](https://github.com/mattpocock/skills), under the MIT license in each skill's folder. `grill-with-docs` and `handoff` follow ideas from there.
 
@@ -203,7 +203,7 @@ Format, lint, type and security checks run beside the tests, except for checkers
 script/setup --uninstall
 ```
 
-This removes the links to the commands and the skills that setup made, and the entry file unless it was changed. Your projects, your settings file and the state folder stay. Delete the clone to finish. If setup finds a link and cannot tell whether it made it, it stops and removes nothing.
+This removes what setup added: the links, the Pi tool, and the entry file unless it was changed. Your projects, your settings file and the state folder stay. Delete the clone to finish. If setup finds a link and cannot tell whether it made it, it stops and removes nothing.
 
 To remove the settings file and the state folder too, find them under [Where files live](docs/settings.md#where-files-live) and delete them. Earlier settings lie beside the settings file, or the file it links to, as `settings.json.before-` with a date and time. By default, the state folder also holds the inbox, in `unassigned/`: first move out what you want to keep.
 

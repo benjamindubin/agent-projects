@@ -16,6 +16,11 @@
     "project-file-review": "bin/project-file-review",
     "project-rpc": "bin/project-rpc"
   },
+  "pi": {
+    "extensions": [
+      "./pi/decision-search.mjs"
+    ]
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/benjamindubin/agent-projects.git"
