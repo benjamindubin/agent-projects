@@ -8,6 +8,10 @@
 - When `project decision search` works with the classifier, it reads the token file again before every request, so a replaced token takes effect during a search. A token file that turns unusable during a search stops it with `invalid_token_file`.
 - When the classifier's answer is cut off halfway over HTTP, the search warns and shows keyword matches. It used to report an invalid answer.
 - A classifier answer that picks an option that the search did not offer is now an invalid answer.
+- `project archive` first finishes an interrupted `project move` into or out of the project. Before, that move could no longer finish.
+- `project move` checks before it moves anything that it can write every file whose links it will change. Before, it could stop halfway.
+- A command that looks up an existing project by its name, with an unknown `--vault`, names the vault and exits with code `2`. It used to say "Project not found" with code `1`.
+- `project ticket claim --status` warns when the status does not hold the ticket for you. Only `in-progress`, `in_progress`, or `claimed` do.
 
 ## [1.1.0] - 2026-12-30
 

@@ -265,7 +265,7 @@ project archive <slug> [--vault V] [--reason TEXT] [--op-id ID]
 
 Moves an active project into the vault's `archiveDir` and sets its `status` to `archived`. Pins in the state folder's `pins/decisions/` and `pins/reviews/` follow the project's records to their new place. Relative links to the project are not updated, unlike in `project rename` and `project move`.
 
-Interrupted writes to the project are finished first: filings of decisions, reviews and runs, `project unassigned assign`, ticket commands, `project charter set`, `project rebuild-run-index`, and `project rename`. After an interrupted rename, the project is archived under its new slug. A write that cannot finish stays pending, and `project check` reports it. The command refuses a sealed project, and a slug that already exists in the archive.
+Interrupted writes to the project are finished first: filings of decisions, reviews and runs, `project unassigned assign`, ticket commands, `project charter set`, `project rebuild-run-index`, `project move` into or out of the project, and `project rename`. After an interrupted rename, the project is archived under its new slug. A write that cannot finish stays pending, and `project check` reports it. The command refuses a sealed project, and a slug that already exists in the archive.
 
 ### project rename
 
@@ -303,7 +303,7 @@ A path is absolute, or relative to the `--from` project. Without `--from`, a rel
 
 The item keeps its ID and its bytes, with two exceptions in tickets and documents: a text `project` field in the frontmatter gets the new slug, and relative Markdown links are updated. A decision record is never changed. Its pin moves to the new path. A run keeps its manifest, and its row moves from one `work/runs-index.jsonl` to the other.
 
-Links follow the rules of [`project rename`](#project-rename). The command rewrites relative links to the item, and the item's own relative links, and skips the same places. It lists each link that this leaves broken, by file and line, and does not change it.
+Links follow the rules of [`project rename`](#project-rename), and so does the check before the move: if the command cannot write in the folder of a file that needs a change, it exits with code `1` and changes nothing. It rewrites relative links to the item, and the item's own relative links, and skips the same places. It lists each link that this leaves broken, by file and line, and does not change it.
 
 The broken links are those in sealed projects, archived folders, `recordsDir`, `decisions/`, `work/`, and `evidence/`, including the item's own links when it is a decision, a run, or evidence. Files and folders whose names start with a dot are not read, and a file in those places that cannot be read is left out of the list.
 
@@ -410,7 +410,9 @@ When a ticket's frontmatter has no `title`, the commands use its first `#`-style
 project ticket claim <id> [--owner O] [--status S] [--force] [--op-id ID]
 ```
 
-Sets the ticket's `status`, `owner`, and `claimed_at`. `--owner` updates `claimed_by` instead of `owner` when the ticket defines `claimed_by` without `owner`, when both fields exist with `owner` null, blank, or not a string and `claimed_by` set, or when neither field exists and `defaultTicketSchema` selects `claimed_by` via `fields.owner` or `extraFields`. `--status` defaults to `in-progress`. Without `--force`, the command refuses a ticket that is closed, a ticket already claimed, and a ticket whose `blocked_by` list names a ticket that is open or missing. Blockers may live in any vault.
+Sets the ticket's `status`, `owner`, and `claimed_at`. `--owner` updates `claimed_by` instead of `owner` when the ticket defines `claimed_by` without `owner`, when both fields exist with `owner` null, blank, or not a string and `claimed_by` set, or when neither field exists and `defaultTicketSchema` selects `claimed_by` via `fields.owner` or `extraFields`.
+
+`--status` defaults to `in-progress`. A status other than `in-progress`, `in_progress`, or `claimed` does not hold the ticket, so someone else can claim it too, and a warning on standard error says so. Without `--force`, the command refuses a ticket that is closed, a ticket already claimed, and a ticket whose `blocked_by` list names a ticket that is open or missing. Blockers may live in any vault.
 
 ### project ticket close
 

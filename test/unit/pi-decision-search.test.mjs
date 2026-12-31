@@ -69,9 +69,10 @@ it("looks in a period, and puts the newest first when the call asks for it", asy
   const h = makeHome(t);
   const folder = join(h.root, "main", "projects", "alpha", "decisions");
   const later = "dec-cccccccccccc";
+  // The older one fits the question better, so the two orders differ.
   writeFileSync(
     join(folder, `2026-02-03-format-${later}.md`),
-    decisionText(later).replaceAll("2026-02-01", "2026-02-03"),
+    decisionText(later, "How do we print it?").replaceAll("2026-02-01", "2026-02-03"),
   );
   const query = "Which format?";
   for (const [params, args, found] of /** @type {[Record<string, unknown>, string[], string[]][]} */ ([
@@ -86,8 +87,7 @@ it("looks in a period, and puts the newest first when the call asks for it", asy
     assert.equal(wanted.status, 0, wanted.stderr);
     const text = (await h.call({ query, vault: "main", ...params })).content[0].text;
     assert.equal(text, `${wanted.stderr}${wanted.stdout}`.trim());
-    const ids = [...new Set(text.match(/dec-[a-c]{12}/g) ?? [])];
-    assert.deepEqual(params.newestFirst ? ids : ids.sort(), params.newestFirst ? found : [...found].sort());
+    assert.deepEqual([...new Set(text.match(/dec-[a-c]{12}/g) ?? [])], found, JSON.stringify(params));
   }
   const wanted = await h.command(["--since", "last week", query]);
   await assert.rejects(h.call({ query, since: "last week" }), { message: wanted.stderr.trim() });

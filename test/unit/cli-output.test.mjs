@@ -46,6 +46,25 @@ for (const args of [["check"], ["list"], ["ticket", "list"]])
     );
   });
 
+for (const command of ["show", "open", "path"])
+  it(`project ${command} says that the vault is unknown, and not that the project is missing`, async (t) => {
+    const h = makeHome(t);
+    await h.ok("project", ["new", "sample", "--key", "sa"]);
+    const wanted = await h.run("project", ["decision", "list", "--vault", "nosuch"]);
+    const got = await h.run("project", [command, "sample", "--vault", "nosuch"]);
+    assert.deepEqual([got.status, got.stdout, got.stderr], [2, "", wanted.stderr]);
+  });
+
+it("says that a claim with a status of its own does not hold the ticket", async (t) => {
+  const h = makeHome(t);
+  await h.ok("project", ["new", "sample", "--key", "sa"]);
+  for (const title of ["One", "Two"]) await h.ok("project", ["ticket", "new", "sample", "--title", title]);
+  assert.equal((await h.ok("project", ["ticket", "claim", "sa-1", "--status", "claimed"])).stderr, "");
+  const own = await h.ok("project", ["ticket", "claim", "sa-2", "--status", "reading"]);
+  assert.match(own.stdout, /Claimed sa-2 \(reading\)/);
+  assert.match(own.stderr, /sa-2 .*reading.*someone else can claim it.*in-progress, in_progress or claimed/);
+});
+
 it("shows control codes from filed records in a visible form", async (t) => {
   const h = makeHome(t);
   await h.ok("project-record", ["error", `--title=${HOSTILE}`]);

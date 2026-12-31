@@ -138,6 +138,7 @@
     "passage_search_vault_detail": "passageSearch.vaultPlaces: vault {vault} is not configured"
   },
   "warnings": {
+    "claim_not_held": "Ticket {id} has the status {status}, so someone else can claim it too. Only in-progress, in_progress or claimed hold a ticket.",
     "decision_partial_classifier": "Some decisions could not be scored.",
     "decision_classifier_unavailable": "Classifier unavailable. Showing keyword results.",
     "passage_search_unknown_places": "Vault search does not know {places}, so decisions there are missing from these results. Use --keyword to search them.",
@@ -201,6 +202,7 @@
     "skills_linked": "{program} has {count} skills from agent-projects: {names}. Start a new session to use them.",
     "pi_tool_here": "Pi has the tool decision_search from agent-projects. Start a new session to use it.",
     "pi_tool_no_command": "Pi does not have the tool decision_search, because setup did not find the command pi. Put pi on your PATH, then run script/setup again.",
+    "pi_tool_broken": "Pi does not have the tool decision_search, because the command pi ends with an error. When pi works again, run script/setup again. Pi says: {detail}",
     "pi_decision_search": "Find a decision the user already made. Returns their answer, its date and its file. Use it before you ask them something they may have settled.",
     "pi_decision_search_query": "The decision, as a question",
     "pi_decision_search_vault": "Only this vault. Without it, all are searched",
