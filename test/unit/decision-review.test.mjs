@@ -219,6 +219,14 @@ describe("project decision review run", () => {
     for (const kept of opening.split("\n").filter(Boolean)) assert.ok(asked.includes(kept), kept);
   });
 
+  it("keeps each option of an answer that names several, and leaves out the others", async (t) => {
+    const colors = ["- **Red**: Like fire.", "- **Blue**: Like water.", "- **Green**: Like grass."];
+    const text = ["May the server open port 8080?", "", ...colors].join("\n");
+    const asked = await shortOf(t, "- Red\n> - Blue", text);
+    for (const kept of ["Like fire.", "Like water."]) assert.ok(asked.includes(kept), kept);
+    assert.ok(!asked.includes("Like grass."));
+  });
+
   it("takes an option as chosen only when the answer names it exactly", async (t) => {
     const env = setup(t);
     env.pair();
