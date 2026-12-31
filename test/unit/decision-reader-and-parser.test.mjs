@@ -28,6 +28,9 @@ import { newOpId } from "../../lib/io.mjs";
 import { loadSettings } from "../../lib/settings.mjs";
 import { tempDir } from "../helpers/temp.mjs";
 
+// The day of a decision is the one on this computer, so these tests name one time zone for every computer.
+process.env.TZ = "UTC";
+
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 const makeId = () => `dec-${newOpId().slice(-12)}`;
