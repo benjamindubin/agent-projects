@@ -17,6 +17,11 @@ const YES = JSON.stringify({ answers: { [ID]: { type: "noul", noul: 0.9 } } });
  */
 async function setup(t, listener) {
   const server = createServer(listener).listen(0, "127.0.0.1");
+  // Each cleanup is registered as soon as there is something to end, so a failure below leaves nothing running.
+  t.after(() => {
+    server.close();
+    server.closeAllConnections();
+  });
   await new Promise((done) => server.once("listening", done));
   const tokenFile = join(tempDir("projects-classifier-", t), "token");
   writeFileSync(tokenFile, "first\n", { mode: 0o600 });
@@ -25,11 +30,7 @@ async function setup(t, listener) {
     { url: `http://127.0.0.1:${port}`, model: "example-model", tokenFile },
     undefined,
   );
-  t.after(() => {
-    classifier.close();
-    server.close();
-    server.closeAllConnections();
-  });
+  t.after(() => classifier.close());
   return { classifier, tokenFile };
 }
 

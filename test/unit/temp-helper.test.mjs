@@ -9,8 +9,11 @@ import { tempDir } from "../helpers/temp.mjs";
 const TESTS = fileURLToPath(new URL("..", import.meta.url));
 const HELPER = join(TESTS, "helpers", "temp.mjs");
 
-/** The files under test/ that may make a temporary folder themselves. */
-const ALLOWED = ["helpers/temp.mjs"];
+/**
+ * The files under test/ that may make a temporary folder themselves. Those in shared/ are a copy that stays like its
+ * original. systemone-client.test.mjs runs them, inside a folder of the helper.
+ */
+const ALLOWED = ["helpers/temp.mjs", "shared/systemone-client/index.mjs", "shared/systemone-client/server.mjs"];
 
 it("leaves making temporary folders to test/helpers/temp.mjs", () => {
   const direct = /\bmkd?te(?:mp)\w*/;
