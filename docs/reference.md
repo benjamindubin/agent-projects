@@ -492,6 +492,39 @@ The old `file:` key of a decision that [`project move`](#project-move) moved sho
 
 With `--raw`, the command reads the file from disk and writes its exact bytes to standard output (or returns `rawMarkdown` and `rawBase64` inside the JSON output with `--json`). This command writes zero bytes inside any vault folder and refuses a state folder that overlaps the target vault root.
 
+### project decision review
+
+```text
+project decision review run [--vault V] [--project SLUG]... [--since YYYY-MM-DD] [--dry-run]
+project decision review list [--vault V]
+```
+
+Finds older decisions that a newer one replaced or changed, and lists them for you. Turn it on with [`decisionReview`](settings.md#look-for-replaced-decisions). It never changes a decision or anything else in a vault.
+
+`run` looks at each decision dated on or after `since` that it has not looked at yet, however the decision was filed. It takes the oldest first. For each one it does this:
+
+1. It finds older decisions in the same vault: those that name each other, and those that the search by meaning brings up. Two decisions of one day are compared too, unless their times say which is newer, and the list then says that the order is not recorded.
+2. It asks each model program which of them the newer decision replaces, changes in part, or leaves as they are.
+3. It checks the quotations. Both have to stand letter for letter in the title, the question or your own words. What an agent wrote does not count. If one does not, or if a change in part does not say what falls, it asks that program once more. What fails again is left out and counted.
+4. It saves the result in the state folder.
+
+A decision is looked at again when its title, its question or your words change, or those of an older decision that it was said to replace. An added interpretation changes nothing. A look that could follow only links is repeated once you add a search or a model program.
+
+`--vault`, `--project` and `--since` take the place of the settings for one run. `--dry-run` says how many decisions are left to look at, and starts no program. A second `run` waits until the first has ended.
+
+The run stops when a model program cannot start or fails, or when the search by meaning fails. It names the cause and exits with code `1`. The same happens on Ctrl-C. Finished looks are kept, and the next run goes on from there. When a program twice gives no answer that can be read, that decision is left for the next run, the others go on, and the exit code is `1`. In SSH mode, `run` exits with code `2`, because the model programs run on the canonical host.
+
+`list` shows the findings below the newer decision, the newest first. Each has an ID, both decisions in your words, the quotations and the reason. A finding is left out once the words of either decision have changed, until the next run.
+
+| It says                      | Meaning                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `and two makers agree`       | Models of two makers found a change. When one says "in part", so does the list. |
+| `but only one maker says so` | The models of the other makers found no change                                  |
+| `says the only maker asked`  | The settings have programs of one maker only                                    |
+| `as a decision itself says`  | No program was asked. One decision names the other in its front matter.         |
+
+The look can miss a replaced decision. A decision that is not in the list is not proven to be valid.
+
 ### project extract-run
 
 ```text

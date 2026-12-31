@@ -18,7 +18,7 @@ It comes with eight [skills](#the-skills) that teach two coding agents, [Pi](htt
 - Git, to clone the repository
 - OpenSSH 8.0 or later, only to keep your projects on another computer
 
-You need no account, and nothing leaves your computer unless you choose to work over SSH or add a [classifier](docs/settings.md#decision-classifier).
+You need no account, and nothing leaves your computer unless you choose to work over SSH, or add a [classifier](docs/settings.md#decision-classifier) or [model programs](docs/settings.md#look-for-replaced-decisions).
 
 ## Install
 
@@ -148,6 +148,8 @@ The last line is for agents. Pi gives each session an ID, and a program that fil
 | `project decision search <query>`                          | Finds filed decisions by keyword, decision ID, or meaning                                                         |
 | `project decision list`                                    | Lists filed decisions in one vault, newest first                                                                  |
 | `project decision show <id>`                               | Shows one filed decision by ID or file key                                                                        |
+| `project decision review run`                              | Looks for [replaced decisions](docs/settings.md#look-for-replaced-decisions)                                      |
+| `project decision review list`                             | Lists them                                                                                                        |
 | `project extract-run <dir> --to <dir>`                     | Rebuilds a filed run folder with its original names                                                               |
 | `project rebuild-run-index <slug>`                         | Rebuilds a project's run index from its run folders                                                               |
 | `project recover-ops`                                      | Finishes writes a crash interrupted                                                                               |
@@ -158,12 +160,12 @@ The last line is for agents. Pi gives each session an ID, and a program that fil
 | `project-record carry --title <title>`                     | Logs a worthwhile finding that blocks nothing                                                                     |
 | `project-record resolve <id>`                              | Marks an error fixed or a carry resolved                                                                          |
 | `project-record list`                                      | Lists errors and carries                                                                                          |
-| `project-file-decision`                                    | Internal callback that files one decision for another program                                                     |
-| `project-file-run <dir>`                                   | Internal callback that files one run folder for another program                                                   |
-| `project-file-review`                                      | Internal callback that files one code review for another program                                                  |
-| `project-rpc`                                              | Internal endpoint that answers requests from another computer over SSH                                            |
+| `project-file-decision`                                    | Internal: files one decision for another program                                                                  |
+| `project-file-run <dir>`                                   | Internal: files one run folder for another program                                                                |
+| `project-file-review`                                      | Internal: files one code review for another program                                                               |
+| `project-rpc`                                              | Internal: answers requests from another computer over SSH                                                         |
 
-`project decision search 'how do we route retries?'` finds decisions by their words, or by meaning when you add a [passage search](docs/settings.md#passage-search) program or a [classifier](docs/settings.md#decision-classifier), a small model that picks one option. If that does not answer, the search says so and goes on with words.
+`project decision search 'how do we route retries?'` finds decisions by their words, or by meaning when you add a [passage search](docs/settings.md#passage-search) program or a [classifier](docs/settings.md#decision-classifier), a small model that picks one option. If that fails, it says so and uses words.
 
 Programs can file their results into a project by themselves: a decision you gave in a form, a **run** (the folder that a subagent leaves behind), or a code review. Without a confirmed project, the item goes to an inbox, which `project unassigned list` shows. [For package authors](docs/for-package-authors.md) describes the formats.
 

@@ -127,6 +127,7 @@ The settings file is one JSON object. Every key is optional. A key you leave out
 | `maxAmendmentDepth`    | integer          | `16`                                      | Maximum hop depth when traversing transitive decision amendment chains                                                                                                                          |
 | `classifier`           | object or null   | `null`                                    | Optional System One endpoint for decision search. See [Decision classifier](#decision-classifier).                                                                                              |
 | `passageSearch`        | object or null   | `null`                                    | Optional program that finds decisions by meaning. See [Passage search](#passage-search).                                                                                                        |
+| `decisionReview`       | object or null   | `null`                                    | Optional look for decisions that a newer one replaced. See [Look for replaced decisions](#look-for-replaced-decisions).                                                                         |
 | `indexOpenMaxRetries`  | integer          | `5`                                       | How many times in all a command tries to open the decision index when another command replaces the index while it is being opened. After the last try, the command locks the index and goes on. |
 | `reservedDirDenyUsers` | array of strings | `[]`                                      | The macOS accounts, by user name, that may not open project `work/` folders. See [Reserved directories](#reserved-directories).                                                                 |
 | `agentSkills`          | boolean          | `true`                                    | Whether setup adds the skills to Pi and Claude Code, and the decision search to Pi. See [`agentSkills`](#agentskills).                                                                          |
@@ -137,7 +138,7 @@ The settings file is one JSON object. Every key is optional. A key you leave out
 
 In `ssh` mode, `repositoryOwners` is read from the settings on the canonical host, which does the matching.
 
-No vault root in `vaults` may overlap the state folder or `unassignedRoot`. `unassignedRoot` also may not be the state folder or contain it. It may not overlap the state folder's `ops/`, `locks/`, `pins/`, `runs/`, `staging/`, `decision-index/`, or `install-manifest.json` either. The default, `unassigned/` in the state folder, passes these checks. Overlap checks resolve symbolic links in the parts of each path that exist.
+No vault root in `vaults` may overlap the state folder or `unassignedRoot`. `unassignedRoot` also may not be the state folder or contain it. It may not overlap the state folder's `ops/`, `locks/`, `pins/`, `runs/`, `staging/`, `decision-index/`, `decision-review/`, or `install-manifest.json` either. The default, `unassigned/` in the state folder, passes these checks. Overlap checks resolve symbolic links in the parts of each path that exist.
 
 In `local` mode, `defaultVault` must name an available vault. Set `recordsVault` to an available vault name or `null`. With `null`, project reads still work, but `project-record list` exits with code `2` instead of reading the default vault. An invalid settings file stops commands with exit code `2` and names the file and the problem. A documented key with the wrong type makes the file invalid, and so does an unknown key.
 
@@ -278,6 +279,63 @@ The program prints one JSON object:
 When the program is missing, fails, cannot search the vault, ran without its models, or knows none of the places, decision search says so in one line and goes on with the classifier or keywords. When it knows only some of the places, `project` asks again without the others and names them, because their decisions are missing from the results. It also says when the program has not indexed the current text of a decision.
 
 `--keyword` does not ask the program. Neither does a search for a decision ID, or `--semantic --deep`, which scans the full scope with the classifier.
+
+### Look for replaced decisions
+
+`decisionReview` turns on [`project decision review`](reference.md#project-decision-review), which looks for older decisions that a newer one replaced or changed. It is off as shipped. In SSH mode, set it on the canonical host.
+
+```json
+{
+  "decisionReview": {
+    "since": "2026-01-31",
+    "judges": [
+      {
+        "name": "claude",
+        "maker": "Anthropic",
+        "command": [
+          "claude",
+          "-p",
+          "--tools",
+          "",
+          "--setting-sources",
+          "",
+          "--strict-mcp-config",
+          "--no-session-persistence"
+        ]
+      },
+      {
+        "name": "codex",
+        "maker": "OpenAI",
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--ignore-user-config",
+          "-"
+        ]
+      }
+    ]
+  }
+}
+```
+
+| Field        | Default           | What it does                                                                                                              |
+| ------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `since`      | required          | The first day to look at. Today's date begins with new decisions. An earlier date takes in old ones too.                  |
+| `judges`     | `[]`              | The model programs that compare decisions. Each has a `name`, the `maker` of its model, and a `command`.                  |
+| `vaults`     | the default vault | The vaults to look at. A decision is compared only with others of its own vault.                                          |
+| `projects`   | `null`            | Look only at new decisions of these projects. The older ones can still be from every project of the vault.                |
+| `candidates` | `12`              | How many older decisions the search brings up for each new one. A higher number finds more and costs more.                |
+| `propose`    | `"agreed"`        | `"agreed"` leaves out what only one of several makers finds, and the list says how many that is. `"all"` lists those too. |
+
+**Use two makers.** A finding counts as agreed only when models of two makers have it. Two programs of one maker count as one opinion. With one program, each finding says that nobody else was asked.
+
+**A model program** reads the question on standard input and prints the model's answer on standard output. `project` starts it without a shell, in an empty temporary folder, and waits as long as it needs. It has the rights of your account, so switch off its tools, as the commands above do. The text of your decisions goes to the provider of the model.
+
+**Older decisions are found** by the [passage search](#passage-search) or the [classifier](#decision-classifier). Without either, only decisions that name each other are compared. Without a model program, the look lists what your decisions say themselves in `supersedes`, `superseded_by` and `amends`.
 
 ### Decision classifier
 
@@ -437,6 +495,7 @@ The `project decision` commands exit with code `2` when the group or other users
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `locks/`                | Lock files named `*.lock.sqlite`. Each is held only while a command runs and is never deleted.                                                                                                                                    |
 | `decision-index/`       | Private owner-only (`0700`/`0600`) per-vault SQLite FTS5 decision caches (`<vault>-<sha16>/`). Decision commands refuse to run if the state folder overlaps the target vault root, including an implicit working-directory vault. |
+| `decision-review/`      | Owner-only files, one for each decision that `project decision review run` has looked at. Delete the folder to look at all of them again.                                                                                         |
 | `ops/`                  | Pending and committed write intents, named `<op_id>.json`. `project recover-ops` finishes pending writes.                                                                                                                         |
 | `finished-ops.jsonl`    | The operations in `ops/` that are committed, so commands need not read each of those files. You can delete it. See [Finished operations](reference.md#finished-operations).                                                       |
 | `dedup/carries/`        | Durable carry deduplication ledger entries, named `<sha256>.json`, one for each `--dedup-key` in each records folder. Entries survive carry closure.                                                                              |
