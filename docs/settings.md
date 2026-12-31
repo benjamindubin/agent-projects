@@ -43,7 +43,7 @@ A settings file in `local` mode that lists no vaults uses the same `default` vau
 
 ## agentSkills
 
-`agentSkills` is `true` or `false`, and `true` when it is not set. It says whether `script/setup` links the [skills](../README.md#the-skills) into Pi and Claude Code, and adds [the decision search](../README.md#the-decision-search-in-pi) to Pi. `script/setup --skills off` and `script/setup --skills on` change it and what it adds, and do nothing else. Beside an option that installs, such as `--backend`, setup does the whole install with that choice. Later runs of setup keep the choice. Start a new session afterwards.
+`agentSkills` is `true` or `false`, and `true` when it is not set. It says whether `script/setup` links the [skills](../README.md#the-skills) into Pi and Claude Code, and adds [the decision search](#the-decision-search-in-pi) to Pi. `script/setup --skills off` and `script/setup --skills on` change it and what it adds, and do nothing else. Beside an option that installs, such as `--backend`, setup does the whole install with that choice. Later runs of setup keep the choice. Start a new session afterwards.
 
 Setup links them into each program that has a folder on this computer: `~/.pi/agent/skills` for Pi, and `~/.claude/skills` for Claude Code. If `PI_CODING_AGENT_DIR` or `CLAUDE_CONFIG_DIR` is set, it replaces `~/.pi/agent` or `~/.claude`.
 
@@ -52,6 +52,12 @@ If a program already has a skill with the same name, setup says where that one i
 For the decision search, setup runs `pi install` with the path of this clone, unless Pi has the clone already. It takes out only an entry that it added. When the clone has moved, setup replaces the entry of the old place.
 
 `script/setup --check` fails when a link or the decision search is missing, and when one is still there that the choice or another copy has made unnecessary. `script/setup` corrects both.
+
+### The decision search in Pi
+
+Pi sessions have a tool, `decision_search`. It gives the same answer as `project decision search`, and the agent sees it from the first message, so it can look before it asks you something you have already settled. A call can name another vault or one project.
+
+Setup adds the tool with `pi install`. To keep the skills and turn off the tool, change the entry of this clone in `packages` in Pi's `settings.json` to `{ "source": "THE SAME PATH", "extensions": [] }`. Setup leaves that entry as it is.
 
 ## Choose a backend with script/setup
 
