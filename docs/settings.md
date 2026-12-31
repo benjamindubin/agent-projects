@@ -55,7 +55,7 @@ For the decision search, setup runs `pi install` with the path of this clone, un
 
 ### The decision search in Pi
 
-Pi sessions have a tool, `decision_search`. It gives the same answer as `project decision search`, and the agent sees it from the first message, so it can look before it asks you something you have already settled. A call can name one vault or one project.
+Pi sessions have a tool, `decision_search`. It gives the same answer as `project decision search`, and the agent sees it from the first message, so it can look before it asks you something you have already settled. A call can name one vault or one project. With `since` and `until`, it finds decisions of a day or a period, and both days count. With `newestFirst`, the newest decision comes first.
 
 Setup adds the tool with `pi install`. To keep the skills and turn off the tool, change the entry of this clone in `packages` in Pi's `settings.json` to `{ "source": "THE SAME PATH", "extensions": [] }`. Setup leaves that entry as it is.
 

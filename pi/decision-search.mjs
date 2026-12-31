@@ -54,18 +54,25 @@ export default function decisionSearchTool(pi, env = process.env) {
         query: text("pi_decision_search_query"),
         vault: text("pi_decision_search_vault"),
         project: text("pi_decision_search_project"),
+        since: text("pi_decision_search_since"),
+        until: text("pi_decision_search_until"),
+        newestFirst: { type: "boolean", description: msg("notices", "pi_decision_search_newest_first") },
       },
     },
     // In a delegated run, the grants of the run decide about its tools.
     defaultActive: !(env.PI_DELEGATED_RUN || env.PI_DELEGATED_RUN_FOLDER),
     executionMode: "parallel",
     /**
-     * @param {string} _id @param {{ query: string, vault?: string, project?: string }} params
+     * @param {string} _id
+     * @param {{ query: string, vault?: string, project?: string, since?: string, until?: string, newestFirst?: boolean }} params
      * @param {AbortSignal | undefined} signal @param {unknown} _onUpdate @param {{ cwd: string }} ctx
      */
-    async execute(_id, { query, vault, project }, signal, _onUpdate, ctx) {
-      const scope = [...(vault ? ["--vault", vault] : []), ...(project ? ["--project", project] : [])];
-      const args = ["decision", "search", ...scope, "--", query];
+    async execute(_id, { query, newestFirst, ...named }, signal, _onUpdate, ctx) {
+      const options = /** @type {const} */ (["vault", "project", "since", "until"]).flatMap((name) =>
+        named[name] ? [`--${name}`, named[name]] : [],
+      );
+      if (newestFirst) options.push("--sort", "recent");
+      const args = ["decision", "search", ...options, "--", query];
       const { code, out, err } = await run(args, { cwd: ctx.cwd, env, signal });
       const said = `${err}${out}`.trim();
       if (code !== 0) throw new Error(said);
