@@ -273,6 +273,25 @@
               "does": "shows one verified decision record by ID or file key",
               "options": ["--vault", "--raw"],
               "subcommands": []
+            },
+            {
+              "name": "review",
+              "does": "finds older decisions that a newer one replaced, and lists them for the person to confirm",
+              "options": [],
+              "subcommands": [
+                {
+                  "name": "run",
+                  "does": "looks at each decision that is new to it and compares it with older ones through the model programs of the settings",
+                  "options": ["--vault", "--project", "--since", "--dry-run"],
+                  "subcommands": []
+                },
+                {
+                  "name": "list",
+                  "does": "lists the older decisions that seem to be replaced or changed, beside the newer ones",
+                  "options": ["--vault"],
+                  "subcommands": []
+                }
+              ]
             }
           ]
         },
@@ -498,6 +517,11 @@
     },
     {
       "name": "passageSearch",
+      "default": "null",
+      "where": "settings.json"
+    },
+    {
+      "name": "decisionReview",
       "default": "null",
       "where": "settings.json"
     },

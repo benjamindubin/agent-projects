@@ -492,6 +492,43 @@ The old `file:` key of a decision that [`project move`](#project-move) moved sho
 
 With `--raw`, the command reads the file from disk and writes its exact bytes to standard output (or returns `rawMarkdown` and `rawBase64` inside the JSON output with `--json`). This command writes zero bytes inside any vault folder and refuses a state folder that overlaps the target vault root.
 
+### project decision review
+
+```text
+project decision review run [--vault V] [--project SLUG]... [--since YYYY-MM-DD] [--dry-run]
+project decision review list [--vault V]
+```
+
+Finds older decisions that a newer one replaced or changed, and lists them for you. Turn it on with [`decisionReview`](settings.md#look-for-replaced-decisions). It never changes a decision or anything else in a vault.
+
+`run` looks at each decision dated on or after `since` that it has not looked at yet, however the decision was filed. It takes the oldest first. For each one it does this:
+
+1. It finds older decisions in the same vault: those that name each other, and those that the search by meaning brings up. When both decisions of one day have a time, only the earlier one counts as older. When one of them has none, they are compared too, and the list says that the order is not recorded.
+2. It asks the first model program which of them the newer decision replaces, changes in part, or leaves as they are. That program reads the older ones in short: without the options you did not take, and without what an agent wrote. When a record marks no question, an agent's text stays, because it might contain the question. The other programs then read in full only what the first one found.
+3. It checks the quotations. Both have to stand letter for letter in the title, the question or your own words. What an agent wrote does not count. If one does not, or if a change in part does not say what falls, it asks that program once more. What fails again is left out and counted.
+4. It saves the result in the state folder.
+
+A program that is asked again answers the whole question again, and only that second answer counts. When the second one cannot be read, the first one does.
+
+A decision is looked at again when its title, its question, your words, its ID, its date or its written links change. The same holds for an older decision that is linked with it or that it was said to replace, and when their order changes. An added interpretation changes nothing by itself. A look without a search or without a model program is repeated once you add it.
+
+When the search could not look at every older decision, the run says so. The next run searches again, and asks the programs only when it finds others. It also searches again once a file can be read that could not be read before.
+
+`--vault`, `--project` and `--since` take the place of the settings for one run. `--dry-run` says how many decisions are left to look at, and starts no program. A second `run` waits until the first has ended.
+
+The run stops when a model program cannot start or fails, or when the search by meaning fails. It names the cause and exits with code `1`. The same happens on Ctrl-C. Finished looks are kept, and the next run goes on from there. When a program twice gives no answer that can be read, that decision is left for the next run, the others go on, and the exit code is `1`. In SSH mode, `run` exits with code `2`, because the model programs run on the canonical host.
+
+`list` shows the findings below the newer decision, the newest first. Each has an ID and both decisions in your words. When a record marks no words as yours, the list says so and shows its text. A finding of the model programs also has the quotations and the reason. A finding is left out once either decision has changed, until the next run.
+
+| It says                      | Meaning                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `and two makers agree`       | Models of two makers found a change. When one says "in part", so does the list. |
+| `but only one maker says so` | The models of the other makers read the pair in full and found no change        |
+| `says the only maker asked`  | The settings have programs of one maker only                                    |
+| `as a decision itself says`  | No program was asked. One decision names the other in its front matter.         |
+
+The look can miss a replaced decision. A decision that is not in the list is not proven to be valid.
+
 ### project extract-run
 
 ```text
