@@ -1,6 +1,6 @@
 ---
 name: domain-modeling
-description: "Load when a project's terms are being defined or disputed: a word used two ways, a fuzzy or overloaded term, or a glossary to build or edit. Challenges each term against the project's glossary and code with concrete scenarios, settles its meaning from evidence instead of guessing, and records it in the project's glossary."
+description: "When a project's word is fuzzy, disputed or used two ways, or its glossary changes."
 ---
 
 # Domain modeling

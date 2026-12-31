@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: "Load when the user asks for a handoff, when unfinished work goes to another session, or when a finished session is to be recorded. Settles the worked tickets, files a short record in the project, updates the project's handoff pointer, and proposes improvements the session showed. Not for ordinary work or an internal context-compaction note."
+description: "When asked for a handoff, when passing on unfinished work, or when recording a finished session."
 ---
 
 # Handoff

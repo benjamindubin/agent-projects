@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: "Load when the user wants a plan, decision or idea stress-tested, or asks to be grilled. Interviews them through the plan's design tree, looks up every fact itself, reads their filed decisions first, and asks only real decisions, grouped by topic with a recommendation, until nothing is left assumed."
+description: "When the user wants a plan, decision or idea stress-tested, or asks to be grilled."
 ---
 
 # Grilling

@@ -1,6 +1,6 @@
 ---
 name: project
-description: "Load when work belongs to a project: finding which project owns it, opening a project before working in it, creating a project, finding an earlier decision, or placing a document, ticket or record in one. Uses the Projects tool (`project`) for discovery, identity, charters and file placement. Not for capturing Drive files or messages into a project."
+description: "Before finding, opening or creating a project, looking up an earlier decision, or filing a document, ticket or record in one. Not for reading one file."
 ---
 
 # Project
