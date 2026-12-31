@@ -33,7 +33,7 @@
     "decision_review_not_decided": "{id} is neither confirmed nor declined. \"project decision review list --done\" shows those that are.",
     "decision_review_as_detail": "must be replaced or part",
     "decision_review_falls_detail": "takes words, together with --as part",
-    "decision_changes_other_folder": "The vault {vault} is another folder now. This answer belongs to {root}, so nothing was written. Set the vault back to that folder, then run project recover-ops.",
+    "decision_review_not_there": "{id}: Nothing was marked, because the vault {vault} does not hold both decisions as they were when you answered.",
     "decision_review_needs_falls": "{id} does not say what is no longer valid. Confirm it with --as part --falls \"WORDS\", or with --as replaced.",
     "decision_deep_requires_semantic": "Pass --semantic with --deep.",
     "invalid_settings": "Invalid settings in {path}: {detail}.",

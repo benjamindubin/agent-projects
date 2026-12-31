@@ -1,7 +1,7 @@
 // What the person said about a proposal: confirmed, declined or taken back. The mark stands in one file at the top of the
 // vault, and the searches read it.
 import assert from "node:assert/strict";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -194,21 +194,69 @@ describe("project decision review confirm", () => {
     );
   });
 
-  it("leaves an interrupted confirmation alone while the name of its vault stands for another folder", async (t) => {
+  it("finishes an interrupted confirmation in a vault that was moved as a whole", async (t) => {
     const { env, id } = await looked(t);
     const opId = newOpId();
     await env.json("confirm", id, "--op-id", opId);
     interrupt(env, opId);
-    mkdirSync(join(env.root, "other/projects"), { recursive: true });
-    env.configure({}, { vaults: { main: { root: join(env.root, "other") } } });
-    const { status, stdout } = await env.project("recover-ops", "--json");
-    assert.equal(status, 1);
-    assert.match(JSON.parse(stdout).failed[0].error, /another folder/);
-    assert.equal(existsSync(join(env.root, "other/decision-changes.jsonl")), false);
-    assert.equal(readOpIntent(env.stateDir, opId)?.status, "pending");
-    env.configure({});
+    renameSync(join(env.root, "main"), join(env.root, "moved"));
+    env.configure({}, { vaults: { main: { root: join(env.root, "moved") } } });
+    const { status, stdout } = await env.project("recover-ops");
+    assert.equal(status, 0);
+    assert.doesNotMatch(stdout, /Nothing was marked/);
+    assert.equal(existsSync(join(env.root, "moved/decision-changes.jsonl")), true);
+  });
+
+  it("keeps an interrupted confirmation while the vault cannot be reached", async (t) => {
+    const { env, id } = await looked(t);
+    const opId = newOpId();
+    await env.json("confirm", id, "--op-id", opId);
+    interrupt(env, opId);
+    const [here, away] = [join(env.root, "main"), join(env.root, "away")];
+    renameSync(here, away);
+    assert.equal((await env.project("recover-ops")).status, 1);
+    assert.equal(existsSync(here), false);
+    renameSync(away, here);
     assert.equal((await env.project("recover-ops")).status, 0);
     assert.equal(lines(env).length, 1);
+  });
+
+  it("marks nothing when the name of the vault stands for one without these decisions, and says so", async (t) => {
+    const { env, id } = await looked(t);
+    const opId = newOpId();
+    await env.json("confirm", id, "--op-id", opId);
+    interrupt(env, opId);
+    // The other vault has decisions at the same places, with other words.
+    env.decision("web/port", { title: OLD, date: "2026-01-02", words: "Use port 9090", vault: "second" });
+    env.decision("ops/socket", { title: NEW, date: "2026-01-12", words: NEW_WORDS, vault: "second" });
+    env.configure({}, { vaults: { main: { root: join(env.root, "second") } } });
+    const { status, stdout } = await env.project("recover-ops");
+    assert.equal(status, 0);
+    assert.match(stdout, /Nothing was marked/);
+    assert.ok(stdout.includes(id));
+    assert.equal(existsSync(join(env.root, "second/decision-changes.jsonl")), false);
+    const again = await review(env, "confirm", id, "--op-id", opId);
+    assert.deepEqual([again.status, again.data.results[0].ok], [1, false]);
+    // In its own vault the finding is still open.
+    env.configure({});
+    assert.equal((await env.proposals())[0].id, id);
+    assert.deepEqual(lines(env), []);
+  });
+
+  it("finishes an interrupted undo also after the words have changed", async (t) => {
+    const { env, id } = await looked(t);
+    await env.json("confirm", id);
+    const marked = readFileSync(marksPath(env), "utf8");
+    const opId = newOpId();
+    await env.json("undo", id, "--op-id", opId);
+    interrupt(env, opId);
+    writeFileSync(marksPath(env), marked);
+    env.decision("web/port", { title: OLD, date: "2026-01-02", words: "Use port 9090" });
+    assert.equal((await env.project("recover-ops")).status, 0);
+    assert.deepEqual(
+      lines(env).map(({ action }) => action),
+      ["confirm", "undo"],
+    );
   });
 
   it("works from another computer", async (t) => {
@@ -576,7 +624,9 @@ describe("a mark after its decisions moved", () => {
 
   it("still fits after the older one's project is archived", async (t) => {
     const { env, id } = await looked(t);
-    await env.json("confirm", id);
+    const opId = newOpId();
+    await env.json("confirm", id, "--op-id", opId);
+    interrupt(env, opId);
     writeFileSync(join(env.root, "main/projects/web/PROJECT.md"), "---\nstatus: active\n---\n\n# web\n");
     assert.equal((await env.project("archive", "web")).status, 0);
     assert.deepEqual(titles((await search(env, "--archived")).replaced), [OLD]);
