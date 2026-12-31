@@ -104,6 +104,21 @@ describe("the mode of a private file", () => {
   });
 });
 
+it("a move fails before the item moves when a linking file cannot be replaced", async () => {
+  const { settings, stateDir, alpha, beta, put } = await setup();
+  const closed = dirname(put("beta/specs/fixed/link.md", "[a](../../../alpha/plans/plan.md)\n"));
+  chmodSync(closed, 0o555);
+  try {
+    const move = () => projectMove(settings, { item: "plans/plan.md", from: "alpha", to: "beta" });
+    await assert.rejects(move, /EACCES.*fixed/);
+    assert.equal(existsSync(join(alpha.dir, "plans", "plan.md")), true, "the item stays");
+    assert.equal(existsSync(join(beta.dir, "plans", "plan.md")), false);
+    assert.deepEqual(listOps(stateDir, { status: "pending" }), []);
+  } finally {
+    chmodSync(closed, 0o755);
+  }
+});
+
 describe("a rename that cannot update every link", () => {
   /** @param {Awaited<ReturnType<typeof setup>>} env @param {RegExp} reason */
   async function refusesBeforeTheMove(env, reason) {

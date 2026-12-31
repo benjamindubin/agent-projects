@@ -51,7 +51,7 @@ If a program already has a skill with the same name, setup says where that one i
 
 For the decision search, setup runs `pi install` with the path of this clone, unless Pi has the clone already. It takes out only an entry that it added. When the clone has moved, setup replaces the entry of the old place.
 
-`script/setup --check` fails when a link or the decision search is missing, and when one is still there that the choice or another copy has made unnecessary. `script/setup` corrects both. When setup cannot find the command `pi`, the check says so and does not fail for the missing decision search.
+`script/setup --check` fails when a link or the decision search is missing, and when one is still there that the choice or another copy has made unnecessary. `script/setup` corrects both. When the command `pi` is there but ends with an error, setup and the check fail with Pi's own words. When setup cannot find the command `pi`, the check says so and does not fail for the missing decision search.
 
 ### The decision search in Pi
 

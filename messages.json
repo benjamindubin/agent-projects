@@ -116,6 +116,7 @@
     "reserved_dir_acl_unsupported": "Cannot enforce reservedDirDenyUsers on {platform} because macOS ACLs are required. Run this command on macOS to keep the deny list active. Set reservedDirDenyUsers to [] only when that protection is not needed.",
     "agent_skills_detail": "agentSkills must be true or false",
     "setup_pi_failed": "Pi could not change its packages. {detail}",
+    "setup_pi_broken": "The command pi ends with an error, so Pi does not have the tool decision_search. {detail}",
     "setup_missing_pi_tool": "Pi does not have the tool decision_search. Run script/setup to add it.",
     "setup_extra_pi_tool": "Pi still has the tool decision_search, although it is turned off. Run script/setup to remove it.",
     "skills_option_detail": "must be on or off",
@@ -138,6 +139,7 @@
     "passage_search_vault_detail": "passageSearch.vaultPlaces: vault {vault} is not configured"
   },
   "warnings": {
+    "claim_not_held": "Ticket {id} has the status {status}, so someone else can claim it too. Only in-progress, in_progress or claimed hold a ticket.",
     "decision_partial_classifier": "Some decisions could not be scored.",
     "decision_classifier_unavailable": "Classifier unavailable. Showing keyword results.",
     "passage_search_unknown_places": "Vault search does not know {places}, so decisions there are missing from these results. Use --keyword to search them.",

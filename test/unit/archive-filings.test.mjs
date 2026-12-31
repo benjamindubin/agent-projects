@@ -275,6 +275,33 @@ describe("archiving a project with filings into it", () => {
     });
   }
 
+  for (const [name, stays] of /** @type {const} */ ([
+    ["alpha", "beta"],
+    ["beta", "alpha"],
+  ])) {
+    it(`finishes an interrupted move ${name === "alpha" ? "out of" : "into"} the project, then archives it`, async (t) => {
+      const { settings, stateDir } = setupEnv(makeTmp());
+      const alpha = await projectNew(settings, { slug: "alpha", key: "al" });
+      const beta = await projectNew(settings, { slug: "beta", key: "be" });
+      const kept = name === "alpha" ? beta : alpha;
+      writeFileSync(join(alpha.dir, "plans", "plan.md"), "# Plan\n");
+      const link = join(kept.dir, "specs", "link.md");
+      mkdirSync(dirname(link), { recursive: true });
+      writeFileSync(link, "[a](../../alpha/plans/plan.md)\n");
+      const opId = newOpId();
+      await interrupted(t, dirname(link), () =>
+        projectMove(settings, { item: "plans/plan.md", from: "alpha", to: "beta" }, { opId }),
+      );
+      assert.equal(readOpIntent(stateDir, opId)?.status, "pending");
+
+      const { archivePath } = await projectArchive(settings, name);
+      assert.equal(readOpIntent(stateDir, opId)?.status, "committed");
+      const now = name === "beta" ? archivePath : beta.dir;
+      assert.equal(readFileSync(join(now, "plans", "plan.md"), "utf8"), "# Plan\n");
+      assert.match(readFileSync(link, "utf8"), /beta\/plans\/plan\.md|\.\.\/plans\/plan\.md/, stays);
+    });
+  }
+
   it("points a decision's pin at the archive, also after a new project with the same name is renamed", async () => {
     const root = makeTmp();
     const { settings, stateDir } = setupEnv(root);

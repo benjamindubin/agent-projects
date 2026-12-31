@@ -27,6 +27,7 @@ const { appendFileSync, existsSync, readFileSync, writeFileSync } = require("nod
 const { dirname, relative, resolve } = require("node:path");
 const [verb, path] = process.argv.slice(2);
 appendFileSync(process.env.HOME + "/calls", verb + "\\n");
+if (process.env.PI_BROKEN) { console.error("Pi needs a newer Node"); process.exit(1); }
 if (verb === "--version") process.exit(0);
 if (process.env.PI_FAILS) { console.error("disk full"); process.exit(1); }
 const file = process.env.HOME + "/.pi/agent/settings.json";
@@ -149,6 +150,17 @@ it("says how to add the tool when there is no command pi", async (t) => {
   assert.equal(h.packages(), null);
   // Setup did all it could, so the check says the same and does not fail.
   assert.match(await h.setup(["--check"]), /Put pi on your PATH, then run script\/setup again/);
+});
+
+it("says what Pi said when the command pi is there but fails", async (t) => {
+  const h = makeHome(t);
+  const env = { PI_BROKEN: "1" };
+  for (const args of [["--backend", "cwd"], ["--check"]]) {
+    const said = await h.setup(args, { code: 1, env });
+    assert.match(said, /The command pi ends with an error.*Pi needs a newer Node/s, args[0]);
+    assert.doesNotMatch(said, /Put pi on your PATH/);
+  }
+  assert.equal(h.packages(), null);
 });
 
 it("keeps the entry when the person turned the tool off after setup added it", async (t) => {
