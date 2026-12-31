@@ -448,6 +448,8 @@ A host that was to ask the passage search adds `coverage.passageSearch`:
 
 `state` is `partial` when `used` is `false`, or when one of the two lists holds something.
 
+The `date` of a decision in a response is its day for the person, as the [reference](reference.md#project-decision-search) explains. It can differ from the `date` in the record. `answeredAt` in `decision.list` and `decision.show` is the time as the record has it.
+
 ### Cancel a decision search
 
 A `decision.search` request can include `"cancellable":true` at the top level. Keep stdin open until the response arrives. To cancel, send `{"schema":"projects.rpc.v1","op":"cancel"}` on its own line. The server aborts pending classifier requests, ends a running passage search, and returns the search result with `state: "cancelled"`. If stdin closes first, the server aborts without replying. Requests without `cancellable` retain the ordinary framing and can close stdin immediately after the request line.
