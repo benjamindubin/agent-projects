@@ -7,6 +7,9 @@ import { connect as connectSocket } from "node:net";
 import { fileURLToPath } from "node:url";
 import { candidateAlias, createDecisionClassifier } from "../../lib/decision-classifier.mjs";
 
+// Longer than the test runner's limit, so that a client that ignores a cancel cannot pass by timing out.
+const timeoutMs = 600_000;
+
 const KINDS = /** @type {Record<string, string>} */ ({
   http_error: "status",
   malformed_response: "answer",
@@ -56,7 +59,7 @@ async function ask(classifier, { state, question, signal }) {
 function connectHttp({ address, model, token }) {
   // One client for all requests of a case, as one search keeps one client for all its batches.
   const classifier = createDecisionClassifier(
-    { url: address, model, tokenFile: token.file, tokenHeader: token.header, tokenPrefix: token.prefix },
+    { url: address, model, timeoutMs, tokenFile: token.file, tokenHeader: token.header, tokenPrefix: token.prefix },
     undefined,
   );
   return {
@@ -74,7 +77,7 @@ async function connectFd({ socketPath, model, token }, testSignal) {
   await once(socket, "connect");
   socket.pause();
   // The fd form has no token setting. A case's header goes through the client's `headers` setting.
-  const settings = { transport: "fd", model, headers: { [token.header]: `${token.prefix}${token.value}` } };
+  const settings = { transport: "fd", model, timeoutMs, headers: { [token.header]: `${token.prefix}${token.value}` } };
   const child = spawn(process.execPath, [fileURLToPath(import.meta.url), JSON.stringify(settings)], {
     env: { ...process.env, PROJECTS_CLASSIFIER_FD: "3" },
     stdio: ["ignore", "inherit", "inherit", socket, "ipc"],
@@ -120,8 +123,9 @@ export function connect(options, testSignal) {
   return options.socketPath ? connectFd(options, testSignal) : connectHttp(options);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const classifier = createDecisionClassifier(JSON.parse(String(process.argv[2])), undefined);
+// Only connectFd gives settings. `node --test` also starts this file, as it does every file under test/, but without any.
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] !== undefined) {
+  const classifier = createDecisionClassifier(JSON.parse(process.argv[2]), undefined);
   const control = new AbortController();
   process.on("message", async (/** @type {any} */ message) => {
     if (message.cancel) control.abort();

@@ -138,12 +138,10 @@ function checkOutcome(outcome, tc, result) {
   }
 }
 
-/** @param {Adapter} adapter @param {Case} tc @param {(cleanup: () => unknown) => void} atEnd */
-async function runCase(adapter, tc, atEnd) {
+/** @param {Adapter} adapter @param {Case} tc @param {string} folder @param {(cleanup: () => unknown) => void} atEnd */
+async function runCase(adapter, tc, folder, atEnd) {
   const { state, question, values, result } =
     questions[tc.question ?? (adapter.cannot?.["yes-or-no"] ? "choice" : "yes-or-no")];
-  const folder = realpathSync(mkdtempSync(join(tmpdir(), "systemone-case-")));
-  atEnd(() => rmSync(folder, { recursive: true, force: true }));
   const start = async (/** @type {Omit<Parameters<typeof startServer>[0], "values">} */ options) => {
     const server = await startServer({ values, ...options });
     atEnd(() => server.stop());
@@ -225,14 +223,18 @@ export function testSystemOneClient(adapter) {
   for (const tc of cases) {
     const reason = reasonAgainst(tc, adapter.cannot ?? {});
     test(`${adapter.name} ${tc.name} [${tc.id}]`, { skip: reason ?? false }, async (t) => {
+      const folder = realpathSync(mkdtempSync(join(tmpdir(), "systemone-case-")));
       /** @type {(() => unknown)[]} */
       const cleanups = [];
       // The runner calls this also when it ends a case that hangs.
       t.after(async () => {
         // All start at once: a client may wait for an answer that only the end of the server cuts off.
-        await Promise.all(cleanups.reverse().map(async (cleanup) => cleanup()));
+        const ended = await Promise.allSettled(cleanups.reverse().map(async (cleanup) => cleanup()));
+        // The folder goes last: a client may still read its files while it closes.
+        rmSync(folder, { recursive: true, force: true });
+        for (const end of ended) if (end.status === "rejected") throw end.reason;
       });
-      await runCase(adapter, tc, (cleanup) => cleanups.push(cleanup));
+      await runCase(adapter, tc, folder, (cleanup) => cleanups.push(cleanup));
     });
   }
 }
