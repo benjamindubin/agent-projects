@@ -152,12 +152,12 @@ it("says how to add the tool when there is no command pi", async (t) => {
   assert.match(await h.setup(["--check"]), /Put pi on your PATH, then run script\/setup again/);
 });
 
-it("says what Pi said when the command pi is there but fails", async (t) => {
+it("goes on without the tool when the command pi fails, and says what Pi said", async (t) => {
   const h = makeHome(t);
   const env = { PI_BROKEN: "1" };
   for (const args of [["--backend", "cwd"], ["--check"]]) {
-    const said = await h.setup(args, { code: 1, env });
-    assert.match(said, /The command pi ends with an error.*Pi needs a newer Node/s, args[0]);
+    const said = await h.setup(args, { env });
+    assert.match(said, /the command pi ends with an error.*Pi needs a newer Node/s, args[0]);
     assert.doesNotMatch(said, /Put pi on your PATH/);
   }
   assert.equal(h.packages(), null);
