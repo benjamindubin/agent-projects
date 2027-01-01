@@ -1,6 +1,6 @@
 // Decision search over every vault when a request names none.
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -51,6 +51,7 @@ function setup(t, { passages = true, limit = 30 } = {}) {
   const calls = join(root, "program/calls.jsonl");
   return {
     root,
+    stateDir,
     settings,
     hold,
     calls: () =>
@@ -92,6 +93,42 @@ it("asks once for all vaults and ranks their decisions together", async (t) => {
   assert.equal(result.state, "complete");
   assert.equal(result.coverage.totalInScope, 3);
   assert.deepEqual([result.coverage.passageSearch?.bestScore, result.coverage.passageSearch?.weak], [0.9, false]);
+});
+
+it("asks before it opens the index, when it knows the folders already", async (t) => {
+  const h = setup(t);
+  h.decision("main", "alpha", "Color one", 0.4);
+  /** @type {boolean[]} */
+  const opened = [];
+  const ask = async () => {
+    opened.push(
+      existsSync(h.stateDir) &&
+        readdirSync(h.stateDir, { recursive: true }).some((name) => `${name}`.includes(".sqlite")),
+    );
+    return {
+      passages: [{ path: "projects/alpha/decisions/color-one.md", score: 0.4 }],
+      unindexed: [],
+      unknownPlaces: [],
+      total: 1,
+    };
+  };
+  for (const more of [{}, { since: "2025-01-01" }]) {
+    rmSync(h.stateDir, { recursive: true, force: true });
+    assert.deepEqual(found(await h.search({ allVaults: false, ask, ...more })), ["main: Color one"]);
+  }
+  // A filter narrows the folders, and only the index knows which.
+  assert.deepEqual(opened, [false, true]);
+});
+
+it("does not ask about a vault without decisions", async (t) => {
+  const h = setup(t);
+  h.decision("home", "beta", "Color two", 0.9);
+  mkdirSync(join(h.root, "main/projects/empty"));
+  assert.deepEqual(found(await h.search()), ["home: Color two"]);
+  assert.deepEqual(
+    h.calls().map((/** @type {string[]} */ args) => args.filter((_, i) => args[i - 1] === "--in")),
+    [["home/decisions"]],
+  );
 });
 
 it("keeps to one vault when the request names one, or does not ask for all", async (t) => {
