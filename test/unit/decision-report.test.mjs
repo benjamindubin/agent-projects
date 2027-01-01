@@ -123,6 +123,20 @@ describe("project decision review report", () => {
     );
   });
 
+  it("keeps the order of two reports of one second", async (t) => {
+    const { env, id } = await week(t);
+    const next = await nextWeek(env);
+    const file = (/** @type {string} */ report) => join(env.stateDir, "decision-reports", `${report}.json`);
+    const { at } = JSON.parse(readFileSync(file(next), "utf8"));
+    writeFileSync(file(id), JSON.stringify({ ...JSON.parse(readFileSync(file(id), "utf8")), at }));
+    assert.equal((await env.json("report")).task.id, next);
+    const { reports } = await env.json("report", "list");
+    assert.deepEqual(
+      reports.map((/** @type {any} */ one) => one.id),
+      [next, id],
+    );
+  });
+
   it("brings what was taken back in a past report into the next one", async (t) => {
     const { env, id } = await week(t);
     await nextWeek(env);
