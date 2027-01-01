@@ -281,32 +281,32 @@
               "subcommands": [
                 {
                   "name": "run",
-                  "does": "looks at each decision that is new to it and compares it with older ones through the model programs of the settings",
+                  "does": "looks at each decision that is new to it and compares it with older ones through the model programs of the settings, and labels those that two makers both call changed in part",
                   "options": ["--vault", "--project", "--since", "--dry-run"],
                   "subcommands": []
                 },
                 {
                   "name": "list",
-                  "does": "lists the older decisions that seem to be replaced or changed, beside the newer ones, or with --done what the person decided",
+                  "does": "lists the older decisions that seem to be replaced or changed, beside the newer ones, or with --done what the person decided and what a run labelled without their confirmation",
                   "options": ["--vault", "--done"],
                   "subcommands": []
                 },
                 {
                   "name": "confirm",
                   "does": "marks older decisions as replaced or changed in part, after the person said so",
-                  "options": ["--vault", "--as", "--falls", "--op-id"],
+                  "options": ["--vault", "--as", "--falls", "--reason", "--op-id"],
                   "subcommands": []
                 },
                 {
                   "name": "decline",
                   "does": "records that both decisions are valid, after the person said so",
-                  "options": ["--vault", "--op-id"],
+                  "options": ["--vault", "--reason", "--op-id"],
                   "subcommands": []
                 },
                 {
                   "name": "undo",
-                  "does": "takes back what was confirmed or declined",
-                  "options": ["--vault", "--op-id"],
+                  "does": "takes back what was confirmed, declined or labelled by a run",
+                  "options": ["--vault", "--reason", "--op-id"],
                   "subcommands": []
                 }
               ]

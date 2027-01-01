@@ -103,6 +103,8 @@ export function setup(
     const own = {
       since: "2026-01-10",
       judges: programsOf(judges),
+      // Most tests are about what the person is asked. Undefined leaves the setting as it ships.
+      labelParts: false,
       ...group,
     };
     writeFileSync(

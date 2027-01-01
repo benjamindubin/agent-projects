@@ -596,7 +596,8 @@ describe("a search with marks", () => {
     assert.equal((await env.project("archive", "ops")).status, 0);
     const found = await search(env);
     assert.deepEqual(titles(found.hits), [OLD]);
-    assert.deepEqual(found.hits[0].changes, [{ id, verdict: "replaced", falls: "", state: "not-available", by: null }]);
+    const change = { id, verdict: "replaced", falls: "", state: "not-available", confirmed: true, by: null };
+    assert.deepEqual(found.hits[0].changes, [change]);
     const { stdout } = await env.project("decision", "search", "port", "--keyword");
     assert.match(stdout, /not available here/);
     assert.equal(stdout.includes(NEW), false);

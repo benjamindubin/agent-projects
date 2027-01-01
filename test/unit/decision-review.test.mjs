@@ -23,7 +23,7 @@ import { runCommand, testSignal } from "../helpers/run-command.mjs";
 describe("the decisionReview settings", () => {
   it("are off as shipped, and fill in what the group leaves out", (t) => {
     assert.equal(setup(t, { review: null }).settings.decisionReview, null);
-    const { settings } = setup(t, { review: { judges: undefined } });
+    const { settings } = setup(t, { review: { judges: undefined, labelParts: undefined } });
     assert.deepEqual(settings.decisionReview, {
       since: "2026-01-10",
       judges: [],
@@ -31,6 +31,7 @@ describe("the decisionReview settings", () => {
       projects: null,
       candidates: 25,
       propose: "agreed",
+      labelParts: true,
     });
   });
 
@@ -39,6 +40,7 @@ describe("the decisionReview settings", () => {
     ["an unknown key", { sinces: 1 }, /unknown key decisionReview\.sinces \(did you mean since\?\)/],
     ["no first date", { since: undefined }, /decisionReview\.since must be a date/],
     ["a day that does not exist", { since: "2026-02-31" }, /decisionReview\.since must be a date/],
+    ["a word for labelParts", { labelParts: "no" }, /decisionReview\.labelParts must be true or false/],
     ["a judge without a maker", { judges: [{ ...judge, maker: "" }] }, /decisionReview\.judges\[0\]\.maker must be/],
     [
       "a relative command",
