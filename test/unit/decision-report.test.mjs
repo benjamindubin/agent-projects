@@ -207,6 +207,37 @@ describe("project decision review report", () => {
     assert.equal((await refused(env, "run", "--report-day", "Sun")).status, 2);
   });
 
+  it("stays weekly when nothing was new on its day, and something is later", async (t) => {
+    const env = setup(t);
+    env.pair();
+    for (const name of ["one", "two"]) env.answers(name, [replaced]);
+    const { report: first } = await env.json("run", "--report");
+    const folder = join(env.stateDir, "decision-reports");
+    const weekAgo = new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString();
+    const file = join(folder, `${first}.json`);
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), at: weekAgo }));
+    assert.equal((await env.json("run", "--report-day", "sunday")).report, null);
+
+    env.decision("ops/blue", { title: "A new color", date: "2026-01-20", words: "Everything is blue" });
+    for (const name of ["one", "two"]) env.answers(name, [{ ...replaced, new_quote: "Everything is blue" }]);
+    assert.equal("report" in (await env.json("run", "--report-day", "sunday")), false);
+
+    // The day comes again a week after the run that had nothing new.
+    writeFileSync(join(folder, "nothing-new.json"), JSON.stringify({ at: weekAgo }));
+    assert.equal(typeof (await env.json("run", "--report-day", "sunday")).report, "string");
+  });
+
+  it("never takes the place of another report of the same day", async (t) => {
+    const { env, id, report } = await week(t);
+    const second = await nextWeek(env);
+    rmSync(join(env.stateDir, "decision-reports", `${id}.json`));
+    await env.json("undo", report.changed[0].id);
+    const { report: third } = await env.json("run", "--report");
+    assert.equal(typeof third, "string");
+    assert.notEqual(third, second);
+    assert.equal((await env.json("report", second)).task.next, third);
+  });
+
   it("refuses an ID that is out of date, and names the present one", async (t) => {
     const { env, report } = await week(t);
     const old = report.toDecide[0].id;

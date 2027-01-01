@@ -341,6 +341,8 @@ When the program is missing, fails, cannot search the vault, ran without its mod
 
 **Let it run by itself.** With `schedule` at `null`, a look runs only when you start one. Set it and run `script/setup`. Setup installs a job that looks every day at that time and makes a report once a week, on `reportDay`: a launchd agent on macOS, a systemd user timer on Linux. On another system, setup prints the command for a scheduler of your own.
 
+Both kinds of job run only while you are logged in. On Linux, `loginctl enable-linger` lets yours run without a session.
+
 The job writes what it says to `decision-review.log` in the state folder. To change or stop it, change `schedule` and run `script/setup` again. `--check` says whether the job is as the settings say, and `--uninstall` removes it. In SSH mode, set it on the canonical host.
 
 **Use two makers.** A finding counts as agreed only when models of two makers have it. Two programs of one maker count as one opinion. With one program, each finding says that nobody else was asked.
@@ -514,8 +516,8 @@ The `project decision` commands exit with code `2` when the group or other users
 | `locks/`                | Lock files named `*.lock.sqlite`. Each is held only while a command runs and is never deleted.                                                                                                                                    |
 | `decision-index/`       | Private owner-only (`0700`/`0600`) per-vault SQLite FTS5 decision caches (`<vault>-<sha16>/`). Decision commands refuse to run if the state folder overlaps the target vault root, including an implicit working-directory vault. |
 | `decision-index/looks/` | Owner-only files, one for each decision that `project decision review run` has looked at. Delete the folder to look at all of them again.                                                                                         |
-| `decision-reports/`     | Owner-only files, one for each report on replaced decisions. Without them, you lose earlier reports and no answer.                                                                                                                |
-| `decision-review.log`   | What the daily look said,  when `decisionReview.schedule` is set.                                                                                                                                                                 |
+| `decision-reports/`     | Owner-only files, one for each report on replaced decisions, and the last run without one. Without them, you lose earlier reports and no answer.                                                                                  |
+| `decision-review.log`   | What the daily look said, when `decisionReview.schedule` is set.                                                                                                                                                                  |
 | `ops/`                  | Pending and committed write intents, named `<op_id>.json`. `project recover-ops` finishes pending writes.                                                                                                                         |
 | `finished-ops.jsonl`    | The operations in `ops/` that are committed, so commands need not read each of those files. You can delete it. See [Finished operations](reference.md#finished-operations).                                                       |
 | `dedup/carries/`        | Durable carry deduplication ledger entries, named `<sha256>.json`, one for each `--dedup-key` in each records folder. Entries survive carry closure.                                                                              |

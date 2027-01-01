@@ -556,7 +556,7 @@ A finding that only one of several makers has gets no label either. With `propos
 
 #### The report
 
-`run --report` looks first and then makes a report, when there is something new for you: a label, a finding that the last report did not have, or decisions that it could not look at. When the run stops early, the report says how many are left. With `--dry-run`, there is no report. `--report-day DAY` does the same once a week: on that day of this computer, such as `sunday`, or on the next run when none ran that day. The first report comes with the first run. [`schedule`](settings.md#look-for-replaced-decisions) uses it every day.
+`run --report` looks first and then makes a report, when there is something new for you: a label, a finding that the last report did not have, or decisions that it could not look at. When the run stops early, the report says how many are left. With `--dry-run`, there is no report. `--report-day DAY` does the same once a week: on that day of this computer, such as `sunday`, or on the next run when none ran that day. A run on that day with nothing new makes no report, and what is found later waits for the next week. The first run counts as such a day. [`schedule`](settings.md#look-for-replaced-decisions) uses it every day.
 
 `report` shows the last one, and `report <report-id>` an earlier one. `report list` shows all of them, the newest first. A report has up to three lists:
 
@@ -568,7 +568,7 @@ What you have not answered moves into the next report, so there is one open list
 
 Below the lists, the report says for each kind of finding how many you have judged and how many of these were right. A correction counts as not right. What you have not answered does not count.
 
-Reports are in `decision-reports/` in the state folder. Your answers are in the vault, so without that folder you lose earlier reports and no answer.
+Reports are in `decision-reports/` in the state folder, with the time of the last run that had nothing new. Your answers are in the vault, so without that folder you lose earlier reports and no answer.
 
 ### Marked decisions
 
