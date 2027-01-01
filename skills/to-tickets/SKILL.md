@@ -1,6 +1,6 @@
 ---
 name: to-tickets
-description: "Load when a saved spec is to be broken into tickets, on the user's request or after to-spec. Slices the work into dependency-ordered tracer-bullet tickets, creates them through the Projects tool with stable IDs, and reports the breakdown and frontier. Creating tickets starts no work."
+description: "When a saved spec is to be broken into tickets."
 ---
 
 # To tickets

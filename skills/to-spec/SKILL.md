@@ -1,6 +1,6 @@
 ---
 name: to-spec
-description: "Load whenever a spec, specification, PRD or design write-up is asked for, or when to-tickets needs one: turning a discussion, plan or set of decisions into a written specification saved in the project. Use it even when the request only says to write up what was agreed. Binds every requirement to its source, saves the spec where the Projects tool puts specs, and checks it once against its sources. A spec is not approval to build."
+description: "When a spec, PRD or design write-up is asked for, or what was agreed is to be written up."
 ---
 
 # To spec
