@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- When a decision record quotes your whole message and also the words that decide, under `This decision's words`, those come first in the excerpts of `project decision search` and `list`. A heading with a curly apostrophe counts the same as one with a straight one.
 - `project decision review` looks for older decisions that a newer one replaced or changed. `run` compares each new decision with older ones on its subject, through model programs that you choose, and checks their quotations. `list` shows both decisions in your own words. It changes no decision. Turn it on with the new setting `decisionReview`.
 - `project decision review confirm`, `decline` and `undo` record what you say about these findings, in `decision-changes.jsonl` at the top of the vault. The searches read it: a replaced decision becomes one line that names the newer one, and a decision changed in part says what is no longer valid. The new setting `replacedDecisions` hides replaced ones, or shows them in full.
 - `project decision review run` labels a decision as changed in part when models of two makers both say so. The label says that you have not confirmed it, and your own answer always wins. A whole replacement still waits for you. The new setting `decisionReview.labelParts` turns the labels off.
