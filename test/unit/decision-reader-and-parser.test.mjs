@@ -366,6 +366,47 @@ describe("multi-format decision parser", () => {
     assert.equal(parsedQ.parseWarning, null);
   });
 
+  it("puts the words of this decision before the whole message that they stand in", () => {
+    const record = (/** @type {string[]} */ headings) =>
+      [
+        "# Which name does the cache get?",
+        "",
+        ...headings.flatMap((heading) => [
+          `## ${heading}`,
+          "",
+          heading.startsWith("This") ? "> Hash the root." : "> Thanks for the report. Also, hash the root.",
+          "",
+        ]),
+      ].join("\n");
+    const meta = { vault: "main", projectSlug: "alpha", archived: false, filename: "2026-04-12-both.md" };
+    const config = normalizeDecisionParserConfig({ ownerAnswerHeadings: ["Sam's words"] });
+    const message = "Thanks for the report. Also, hash the root.";
+    for (const [headings, words] of /** @type {[string[], string][]} */ ([
+      [["Sam's words (verbatim)", "This decision's words (verbatim)"], `Hash the root.\n\n${message}`],
+      [["This decision's words (verbatim)", "Sam's words (verbatim)"], `Hash the root.\n\n${message}`],
+      [["Owner's words", "Sam's words"], `${message}\n\n${message}`],
+      [["Sam's words (verbatim)"], message],
+    ])) {
+      const parsed = parseDecisionRecord(record(headings), meta, config);
+      assert.equal(parsed.ownerWords, words, headings.join(" + "));
+      assert.equal(parsed.parseWarning, null);
+      assert.equal(parsed.unstructuredBody, "");
+    }
+  });
+
+  it("takes a curly and a straight apostrophe in a heading as the same", () => {
+    const meta = { vault: "main", projectSlug: "alpha", archived: false, filename: "2026-04-12-curly.md" };
+    for (const [set, written] of [
+      ["Sam's words", "Sam\u2019s words (verbatim)"],
+      ["Sam\u2019s words", "Sam's words"],
+      ["Sam's words", "Owner\u2019s answer"],
+    ]) {
+      const config = normalizeDecisionParserConfig({ ownerAnswerHeadings: [/** @type {string} */ (set)] });
+      const parsed = parseDecisionRecord(`# A name\n\n## ${written}\n\n> Hash the root.\n`, meta, config);
+      assert.equal(parsed.ownerWords, "Hash the root.", `${written} with ${set}`);
+    }
+  });
+
   it("recognizes neutral built-in owner and interpretation heading variants and keeps unrecognized sections in unstructuredBody", () => {
     const parserConfig = normalizeDecisionParserConfig();
     const ownerVariants = [
