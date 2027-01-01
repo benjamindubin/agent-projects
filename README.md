@@ -80,7 +80,7 @@ In a new Pi or Claude Code session, tell the agent what you want to work on:
 Start a project for my garden app. It should tell me which plants need water.
 ```
 
-The `project` skill has the agent look for an existing project first. If there is none, it creates one, and may first ask you about the name. Later sessions can open it, list its tickets, read the newest handoff, and go on.
+The `project` skill has the agent look for an existing project first. If there is none, it creates one, and may ask you about the name. Later sessions can open it, list its tickets, read the newest handoff, and go on.
 
 A project is a folder. `PROJECT.md`, its **charter**, says what the project is for. These are the main places for the rest ([full layout](docs/reference.md#projects-and-vaults)):
 
@@ -92,7 +92,7 @@ projects/garden-app/
   tickets/done/gar-1-read-the-soil-sensor.md
 ```
 
-You can also type the commands yourself:
+You can also type commands:
 
 ```console
 $ project new garden-app --key gar --purpose "Tell me which plants need water"
@@ -109,7 +109,7 @@ Ticket gar-2 is blocked by gar-1 (in-progress). Close those first, or pass --for
 
 The key, two to six lowercase letters, starts the ID of every ticket. A project needs one before it can have tickets.
 
-To see where a project stands, or to let an agent do so:
+To see where a project stands:
 
 ```console
 $ project open garden-app
@@ -123,7 +123,7 @@ Recorded as this session's project.
 
 The last line is for agents. Pi gives each session an ID, and a program that files results looks up the project that the session opened. Outside Pi, the line says that nothing was recorded. The commands work the same.
 
-`project-record` keeps what does not belong in a ticket: an `error` that you saw, or a `carry`, which is a finding worth keeping that blocks nothing.
+`project-record` keeps what does not belong in a ticket: an `error` that you saw, or a `carry`, a finding worth keeping that blocks nothing.
 
 | Command or key                                             | What it does                                                                                                      |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -150,6 +150,7 @@ The last line is for agents. Pi gives each session an ID, and a program that fil
 | `project decision show <id>`                               | Shows one decision by ID or file key                                                                              |
 | `project decision review run`                              | Looks for [replaced decisions](docs/settings.md#look-for-replaced-decisions)                                      |
 | `project decision review list`                             | Lists them                                                                                                        |
+| `project decision review report`                           | Shows the weekly report                                                                                           |
 | `project decision review confirm <id>`                     | Marks one as replaced or changed                                                                                  |
 | `project decision review decline <id>`                     | Keeps both valid                                                                                                  |
 | `project decision review undo <id>`                        | Takes either back                                                                                                 |

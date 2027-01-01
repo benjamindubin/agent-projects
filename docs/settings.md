@@ -139,7 +139,7 @@ The settings file is one JSON object. Every key is optional. A key you leave out
 
 In `ssh` mode, `repositoryOwners` is read from the settings on the canonical host, which does the matching.
 
-No vault root in `vaults` may overlap the state folder or `unassignedRoot`. `unassignedRoot` also may not be the state folder or contain it. It may not overlap the state folder's `ops/`, `locks/`, `pins/`, `runs/`, `staging/`, `decision-index/`, or `install-manifest.json` either. The default, `unassigned/` in the state folder, passes these checks. Overlap checks resolve symbolic links in the parts of each path that exist.
+No vault root in `vaults` may overlap the state folder or `unassignedRoot`. `unassignedRoot` also may not be the state folder or contain it. It may not overlap the state folder's `ops/`, `locks/`, `pins/`, `runs/`, `staging/`, `decision-index/`, `decision-reports/`, or `install-manifest.json` either. The default, `unassigned/` in the state folder, passes these checks. Overlap checks resolve symbolic links in the parts of each path that exist.
 
 In `local` mode, `defaultVault` must name an available vault. Set `recordsVault` to an available vault name or `null`. With `null`, project reads still work, but `project-record list` exits with code `2` instead of reading the default vault. An invalid settings file stops commands with exit code `2` and names the file and the problem. A documented key with the wrong type makes the file invalid, and so does an unknown key.
 
@@ -327,15 +327,23 @@ When the program is missing, fails, cannot search the vault, ran without its mod
 }
 ```
 
-| Field        | Default           | What it does                                                                                                              |
-| ------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `since`      | required          | The first day to look at. Today's date begins with new decisions. An earlier date takes in old ones too.                  |
-| `judges`     | `[]`              | The model programs that compare decisions, in their order. Each has a `name`, the `maker` of its model, and a `command`.  |
-| `vaults`     | the default vault | The vaults to look at. A decision is compared only with others of its own vault.                                          |
-| `projects`   | `null`            | Look only at new decisions of these projects. The older ones can still be from every project of the vault.                |
-| `candidates` | `25`              | How many older decisions the search brings up for each new one. The run says for how many there were more.                |
-| `propose`    | `"agreed"`        | `"agreed"` leaves out what only one of several makers finds, and the list says how many that is. `"all"` lists those too. |
-| `labelParts` | `true`            | Whether a run labels a decision when two makers both say that it changed in part. With `false`, each one waits for you.   |
+| Field        | Default           | What it does                                                                                                                 |
+| ------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `since`      | required          | The first day to look at. Today's date begins with new decisions. An earlier date takes in old ones too.                     |
+| `judges`     | `[]`              | The model programs that compare decisions, in their order. Each has a `name`, the `maker` of its model, and a `command`.     |
+| `vaults`     | the default vault | The vaults to look at. A decision is compared only with others of its own vault.                                             |
+| `projects`   | `null`            | Look only at new decisions of these projects. The older ones can still be from every project of the vault.                   |
+| `candidates` | `25`              | How many older decisions the search brings up for each new one. The run says for how many there were more.                   |
+| `propose`    | `"agreed"`        | `"agreed"` leaves what only one of several makers finds out of the list, which counts it. `"all"` lists it. A report has it. |
+| `labelParts` | `true`            | Whether a run labels a decision when two makers both say that it changed in part. With `false`, each one waits for you.      |
+| `sample`     | `3`               | How many pairs that were compared and left out each report shows, drawn at random, so that you can see what was missed.      |
+| `schedule`   | `null`            | The `time` of a look every day, and the `reportDay`, such as `{ "time": "05:00", "reportDay": "sunday" }`. Sunday ships.     |
+
+**Let it run by itself.** With `schedule` at `null`, a look runs only when you start one. Set it and run `script/setup`. Setup installs a job that looks every day at that time and makes a report once a week, on `reportDay`, when there is something new: a launchd agent on macOS, a systemd user timer on Linux. On another system, setup prints the command for a scheduler of your own.
+
+Both kinds of job run only while you are logged in. On Linux, `loginctl enable-linger` lets yours run without a session.
+
+The job writes what it says to `decision-review.log` in the state folder. On Linux, that needs systemd 240 or newer. To change or stop it, change `schedule` and run `script/setup` again. `--check` says whether the job is as the settings say, and `--uninstall` removes it. In SSH mode, set it on the canonical host.
 
 **Use two makers.** A finding counts as agreed only when models of two makers have it. Two programs of one maker count as one opinion. With one program, each finding says that nobody else was asked.
 
@@ -508,6 +516,8 @@ The `project decision` commands exit with code `2` when the group or other users
 | `locks/`                | Lock files named `*.lock.sqlite`. Each is held only while a command runs and is never deleted.                                                                                                                                    |
 | `decision-index/`       | Private owner-only (`0700`/`0600`) per-vault SQLite FTS5 decision caches (`<vault>-<sha16>/`). Decision commands refuse to run if the state folder overlaps the target vault root, including an implicit working-directory vault. |
 | `decision-index/looks/` | Owner-only files, one for each decision that `project decision review run` has looked at. Delete the folder to look at all of them again.                                                                                         |
+| `decision-reports/`     | Owner-only files, one for each report on replaced decisions, and the last run without one. Without them, you lose earlier reports and no answer.                                                                                  |
+| `decision-review.log`   | What the daily look said, when `decisionReview.schedule` is set.                                                                                                                                                                  |
 | `ops/`                  | Pending and committed write intents, named `<op_id>.json`. `project recover-ops` finishes pending writes.                                                                                                                         |
 | `finished-ops.jsonl`    | The operations in `ops/` that are committed, so commands need not read each of those files. You can delete it. See [Finished operations](reference.md#finished-operations).                                                       |
 | `dedup/carries/`        | Durable carry deduplication ledger entries, named `<sha256>.json`, one for each `--dedup-key` in each records folder. Entries survive carry closure.                                                                              |

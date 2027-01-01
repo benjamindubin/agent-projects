@@ -282,13 +282,19 @@
                 {
                   "name": "run",
                   "does": "looks at each decision that is new to it and compares it with older ones through the model programs of the settings, and labels those that two makers both call changed in part",
-                  "options": ["--vault", "--project", "--since", "--dry-run"],
+                  "options": ["--vault", "--project", "--since", "--dry-run", "--report", "--report-day"],
                   "subcommands": []
                 },
                 {
                   "name": "list",
                   "does": "lists the older decisions that seem to be replaced or changed, beside the newer ones, or with --done what the person decided and what a run labelled without their confirmation",
                   "options": ["--vault", "--done"],
+                  "subcommands": []
+                },
+                {
+                  "name": "report",
+                  "does": "shows the weekly report on replaced decisions: what was labelled, what waits for the person, and an earlier report by its ID, or with list all of them",
+                  "options": [],
                   "subcommands": []
                 },
                 {
