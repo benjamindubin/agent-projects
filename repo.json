@@ -281,7 +281,7 @@
               "subcommands": [
                 {
                   "name": "run",
-                  "does": "looks at each decision that is new to it and compares it with older ones through the model programs of the settings",
+                  "does": "looks at each decision that is new to it and compares it with older ones through the model programs of the settings, and labels changes in part on which two makers agree",
                   "options": ["--vault", "--project", "--since", "--dry-run"],
                   "subcommands": []
                 },
@@ -294,19 +294,19 @@
                 {
                   "name": "confirm",
                   "does": "marks older decisions as replaced or changed in part, after the person said so",
-                  "options": ["--vault", "--as", "--falls", "--op-id"],
+                  "options": ["--vault", "--as", "--falls", "--reason", "--op-id"],
                   "subcommands": []
                 },
                 {
                   "name": "decline",
                   "does": "records that both decisions are valid, after the person said so",
-                  "options": ["--vault", "--op-id"],
+                  "options": ["--vault", "--reason", "--op-id"],
                   "subcommands": []
                 },
                 {
                   "name": "undo",
                   "does": "takes back what was confirmed or declined",
-                  "options": ["--vault", "--op-id"],
+                  "options": ["--vault", "--reason", "--op-id"],
                   "subcommands": []
                 }
               ]

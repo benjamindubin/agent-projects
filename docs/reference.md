@@ -497,12 +497,12 @@ With `--raw`, the command reads the file from disk and writes its exact bytes to
 ```text
 project decision review run [--vault V] [--project SLUG]... [--since YYYY-MM-DD] [--dry-run]
 project decision review list [--done] [--vault V]
-project decision review confirm <id>... [--as replaced | --as part --falls "WORDS"] [--vault V] [--op-id ID]
-project decision review decline <id>... [--vault V] [--op-id ID]
-project decision review undo <id>... [--vault V] [--op-id ID]
+project decision review confirm <id>... [--as replaced | --as part --falls "WORDS"] [--reason "WORDS"] [--vault V] [--op-id ID]
+project decision review decline <id>... [--reason "WORDS"] [--vault V] [--op-id ID]
+project decision review undo <id>... [--reason "WORDS"] [--vault V] [--op-id ID]
 ```
 
-Finds older decisions that a newer one replaced or changed, and lists them for you. You then say which of them are right. Turn it on with [`decisionReview`](settings.md#look-for-replaced-decisions). It never changes a decision. `run` and `list` write nothing into a vault.
+Finds older decisions that a newer one replaced or changed, and lists them for you. You then say which of them are right. Turn it on with [`decisionReview`](settings.md#look-for-replaced-decisions). It never changes a decision. `list` writes nothing into a vault, and `run` only its [labels](#labels-of-a-run).
 
 `run` looks at each decision dated on or after `since` that it has not looked at yet, however the decision was filed. It takes the oldest first. For each one it does this:
 
@@ -534,20 +534,26 @@ The look can miss a replaced decision. A decision that is not in the list is not
 
 `confirm` marks the older decision as the list says. `--as replaced` or `--as part --falls "WORDS"` corrects that first, and the words say what is no longer valid. A finding of a written `amends` has no such words, so it needs them from you. `decline` records that both decisions are valid. The pair comes back only when the words of one of them change. `undo` takes either back, and the finding is open again, also when one of the two has moved since or the state folder is lost.
 
-Each of the three takes several IDs. Each ID succeeds or fails by itself, and the exit code is `1` when one failed. An ID stands for exactly what the list showed. Once a decision in it has changed, the ID is refused. `list --done` shows what you confirmed or declined, with the same IDs.
+Each of the three takes several IDs. Each ID succeeds or fails by itself, and the exit code is `1` when one failed. An ID stands for exactly what the list showed. Once a decision in it has changed, the ID is refused. `list --done` shows what you confirmed or declined, and what a run labelled, with the same IDs. `--reason` keeps your reason with the answer, and `list --done` shows it.
 
 **For agents:** run `confirm`, `decline` or `undo` only after the person said so for these findings.
 
+#### Labels of a run
+
+When models of two makers agree that a decision changed in part, `run` labels it without asking you. The searches show that decision in full, with what is no longer valid and the note that you have not confirmed it. A finding that only one maker has, or that replaces the whole decision, waits for you in `list`.
+
+`confirm` makes the label yours. `decline` takes it away, and so does `undo`, which also puts the finding back into `list`. After any answer of yours, a run labels that pair again only once the words of one side have changed. A run also labels what earlier runs found, and what was finished before it stopped. `--dry-run` labels nothing. To get no labels, set [`labelParts`](settings.md#look-for-replaced-decisions) to `false`.
+
 ### Marked decisions
 
-What you confirm, decline or take back stands in `decision-changes.jsonl` at the top of the vault. The last line about a pair of decisions counts. `undo` works even when the state folder is lost.
+What you confirm, decline or take back stands in `decision-changes.jsonl` at the top of the vault, and so do the [labels of a run](#labels-of-a-run). The last line about a pair of decisions counts. `undo` works even when the state folder is lost.
 
 `project decision search`, `list` and `show`, and the Pi tool `decision_search`, read it:
 
 | The decision is                                            | A search shows                                                                                                                       |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | replaced                                                   | One line with the decision that replaced it. When that one was replaced too, the line names both. The valid one comes along in full. |
-| changed in part                                            | The whole decision, with the newer one and what is no longer valid                                                                   |
+| changed in part                                            | The whole decision, with the newer one and what is no longer valid. For a label of a run, also that you have not confirmed it.       |
 | marked, and the words of one of the two changed since      | The whole decision, and that the mark is older than the words                                                                        |
 | changed by one that is archived, gone or not yours to read | The whole decision, and that a decision that is not available here changed it. Nothing else about that one.                          |
 
