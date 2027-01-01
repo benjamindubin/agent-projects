@@ -519,6 +519,53 @@ Search runs on the canonical host, including the passage search, classifier call
 
 `decision.review_list` with `"done": true` returns `projects.decision-review-done.v1`. Its `decided` list holds what the person said and what a run labelled, the last first: `id`, `action`, `by`, `at`, `verdict`, `falls`, `reason`, `newer`, `older`, and `current`. `by` is `person` or `job`. `current` is `false` once the words of one side changed, or when it is archived or gone.
 
+### Show the weekly report
+
+`project decision review report [<report-id>] --json` and the operation `decision.review_report` give one report. Without an ID, it is the last one. `project decision review report list --json`, or the operation with `"list": true`, gives `projects.decision-review-reports.v1`: its `reports` are the `task` of each report, the newest first.
+
+```json
+{
+  "schema": "projects.decision-review-report.v1",
+  "task": {
+    "id": "rpt-2026-01-18",
+    "at": "2026-01-18T05:12:40Z",
+    "title": "Decisions: 1 changed in part, 2 to decide",
+    "source": "agent-projects",
+    "state": "open",
+    "unanswered": 2,
+    "next": null
+  },
+  "summary": {
+    "changed": 1,
+    "toDecide": 2,
+    "notLookedAt": 0,
+    "kinds": [{ "verdict": "part", "agreement": "agreed", "judged": 8, "right": 7 }]
+  },
+  "changed": [],
+  "toDecide": [],
+  "leftOut": [],
+  "vaults": ["main"],
+  "scanErrors": []
+}
+```
+
+`state` is `done` once nothing in `toDecide` is open. `next` is the ID of the report that took over the open items. The three lists hold items of one form:
+
+| Field                                  | What it holds                                                                                                |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `id`                                   | The ID for `confirm`, `decline` and `undo`. It stands for exactly what is shown.                             |
+| `group`                                | The same for all items of one newer decision                                                                 |
+| `newer`, `older`, `agreement`, `order` | As in [the list](#show-the-replaced-decisions). `agreement` is `none` in `leftOut`.                          |
+| `quotes`, `why`                        | What each model program said, and the first reason                                                           |
+| `status`                               | `open`, `labelled`, `confirmed`, `changed` (confirmed with a correction), `declined`, `outdated`, or `moved` |
+| `verdict`, `falls`, `reason`           | What counts now. `verdict` is `holds` for a pair that was left out.                                          |
+| `doneAt`, `doneBy`                     | When it was answered, and by whom: `person` or `job`. `null` while it is open.                               |
+| `now`                                  | The present ID of the same two decisions, when it is another one                                             |
+| `actions`, `undoable`                  | What is possible at this moment: `confirm`, `change`, `decline`, `undo`. `change` is `confirm` with `as`.    |
+| `editable`                             | What `change` can set: `field` (`as` or `falls`), `label`, and the present `value`                           |
+
+All three commands take a `reason`. The words in an item are data, as in the list.
+
 ### Read the marks
 
 `decision-changes.jsonl` at the top of a vault has one JSON object on each line. Only `project` writes it.
@@ -585,6 +632,7 @@ The server accepts only the operations in this table. Any other `op` fails with 
 | `decision.list`           | `project decision list`. Writes zero bytes inside any vault; maintains a private SQLite cache in the host's state folder under `decision-index/` and refuses a state folder that overlaps the target vault root. | `vault`, `projects` (array of project identifiers), `includeArchived`, `since`, `until`, `work`, `limit`                                                                                                                                                                                                                          |
 | `decision.show`           | `project decision show`. Writes zero bytes inside any vault, refuses a state folder that overlaps the target vault root, and reads `--raw` bytes directly from disk through the descriptor-relative reader.      | `id`, `vault`, `raw`                                                                                                                                                                                                                                                                                                              |
 | `decision.review_list`    | `project decision review list`. Writes nothing inside any vault. See [Show the replaced decisions](#show-the-replaced-decisions).                                                                                | `vault`, `done`                                                                                                                                                                                                                                                                                                                   |
+| `decision.review_report`  | `project decision review report`. See [Show the weekly report](#show-the-weekly-report).                                                                                                                         |
 | `decision.review_confirm` | `project decision review confirm`. See [Confirm a replaced decision](#confirm-a-replaced-decision).                                                                                                              | `ids`, `vault`, `as`, `falls`, `reason`                                                                                                                                                                                                                                                                                           |
 | `decision.review_decline` | `project decision review decline`                                                                                                                                                                                | `ids`, `vault`, `reason`                                                                                                                                                                                                                                                                                                          |
 | `decision.review_undo`    | `project decision review undo`                                                                                                                                                                                   | `ids`, `vault`, `reason`                                                                                                                                                                                                                                                                                                          |

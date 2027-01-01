@@ -150,6 +150,7 @@ The last line is for agents. Pi gives each session an ID, and a program that fil
 | `project decision show <id>`                               | Shows one decision by ID or file key                                                                              |
 | `project decision review run`                              | Looks for [replaced decisions](docs/settings.md#look-for-replaced-decisions)                                      |
 | `project decision review list`                             | Lists them                                                                                                        |
+| `project decision review report`                           | Shows the weekly report                                                                                           |
 | `project decision review confirm <id>`                     | Marks one as replaced or changed                                                                                  |
 | `project decision review decline <id>`                     | Keeps both valid                                                                                                  |
 | `project decision review undo <id>`                        | Takes either back                                                                                                 |

@@ -495,8 +495,9 @@ With `--raw`, the command reads the file from disk and writes its exact bytes to
 ### project decision review
 
 ```text
-project decision review run [--vault V] [--project SLUG]... [--since YYYY-MM-DD] [--dry-run]
+project decision review run [--vault V] [--project SLUG]... [--since YYYY-MM-DD] [--dry-run | --report | --report-day DAY]
 project decision review list [--done] [--vault V]
+project decision review report [<report-id> | list]
 project decision review confirm <id>... [--as replaced | --as part --falls "WORDS"] [--reason "WORDS"] [--vault V] [--op-id ID]
 project decision review decline <id>... [--reason "WORDS"] [--vault V] [--op-id ID]
 project decision review undo <id>... [--reason "WORDS"] [--vault V] [--op-id ID]
@@ -551,6 +552,22 @@ These findings get no label and wait for you in `list`:
 A finding that only one of several makers has gets no label either. With `propose` as shipped, `list` only counts it. Set it to `"all"` to see it.
 
 `confirm` makes the label yours. `decline` takes it away, and so does `undo`, which also puts the finding back into `list`. After any answer of yours, a run labels that pair again only once the words of one side have changed. A run also labels what earlier runs found and what was finished before it stopped, but only for the newer decisions that it is about: those of its projects, dated on or after its first day. `--dry-run` labels nothing. To get no labels, set [`labelParts`](settings.md#look-for-replaced-decisions) to `false`.
+
+#### The report
+
+`run --report` looks first and then makes a report, when there is something new for you: a label, a finding that the last report did not have, or decisions that it could not look at. When the run stops early, the report says how many are left. `--report-day DAY` does the same once a week: on that day of this computer, such as `sunday`, or on the next run when none ran that day. The first report comes with the first run. [`schedule`](settings.md#look-for-replaced-decisions) uses it every day.
+
+`report` shows the last one, and `report <report-id>` an earlier one. `report list` shows all of them, the newest first. A report has up to three lists:
+
+- **Changed in part:** what the runs labelled since the last report. Confirm, correct or take back each one.
+- **To decide:** every finding that waits for you. Once you have answered all of them, the report is done.
+- **Left out:** a few pairs that were compared without a finding, drawn at random. `decline` says that both are valid. When a change was missed, name it: `confirm <id> --as replaced`, or `--as part --falls "WORDS"`.
+
+What you have not answered moves into the next report, so there is one open list. An earlier report stays as it was when the next one came, and `undo` still works on its answers. An answer with an ID that is out of date is refused, and the report shows the present one.
+
+Below the lists, the report says for each kind of finding how many you have judged and how many of these were right. A correction counts as not right. What you have not answered does not count.
+
+Reports are in `decision-reports/` in the state folder. Your answers are in the vault, so without that folder you lose earlier reports and no answer.
 
 ### Marked decisions
 

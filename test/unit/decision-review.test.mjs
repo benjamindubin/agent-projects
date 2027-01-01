@@ -32,6 +32,8 @@ describe("the decisionReview settings", () => {
       candidates: 25,
       propose: "agreed",
       labelParts: true,
+      sample: 3,
+      schedule: null,
     });
   });
 

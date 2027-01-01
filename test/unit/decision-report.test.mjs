@@ -51,6 +51,8 @@ describe("project decision review report", () => {
     const { task, summary } = report;
     assert.deepEqual([task.id, task.state, task.unanswered, task.source], [id, "open", 1, "agent-projects"]);
     assert.deepEqual([summary.changed, summary.toDecide, summary.notLookedAt], [1, 1, 0]);
+    // A label of the look is no answer of the person.
+    assert.deepEqual(summary.kinds, []);
 
     const [item] = report.toDecide;
     assert.deepEqual(item.actions, ["confirm", "change", "decline"]);
@@ -134,6 +136,17 @@ describe("project decision review report", () => {
     assert.equal(titles.includes(LOGS), true);
   });
 
+  it("is named after the day of this computer, not after the one of world time", async (t) => {
+    // These two zones are 26 hours apart, so in at least one of them it is not the day of world time.
+    for (const zone of ["Pacific/Kiritimati", "Etc/GMT+12"]) {
+      const env = setup(t, { zone });
+      env.pair();
+      for (const name of ["one", "two"]) env.answers(name, [replaced]);
+      const { report } = await env.json("run", "--report");
+      assert.equal(report, `rpt-${new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date())}`);
+    }
+  });
+
   it("makes none when nothing is new, and the last one stays open", async (t) => {
     const { env, id } = await week(t);
     const { report } = await env.json("run", "--report");
@@ -151,6 +164,23 @@ describe("project decision review report", () => {
     assert.equal((await refused(env, "run", "--report")).status, 1);
     const report = await env.json("report");
     assert.deepEqual([report.summary.notLookedAt, report.task.state], [1, "done"]);
+  });
+
+  it("is made once a week when the run names a day", async (t) => {
+    const { env, id } = await week(t);
+    env.decision("ops/blue", { title: "A new color", date: "2026-01-20", words: "Everything is blue" });
+    for (const name of ["one", "two"]) env.answers(name, [{ ...replaced, new_quote: "Everything is blue" }]);
+    // The day has not come again since the report of just now.
+    assert.equal("report" in (await env.json("run", "--report-day", "sunday")), false);
+    assert.equal((await env.json("report")).task.id, id);
+
+    const file = join(env.stateDir, "decision-reports", `${id}.json`);
+    const weekAgo = new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString();
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), at: weekAgo }));
+    const { report } = await env.json("run", "--report-day", "sunday");
+    assert.equal(typeof report, "string");
+    assert.equal((await env.json("report")).task.id, report);
+    assert.equal((await refused(env, "run", "--report-day", "Sun")).status, 2);
   });
 
   it("refuses an ID that is out of date, and names the present one", async (t) => {
