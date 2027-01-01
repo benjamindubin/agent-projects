@@ -587,6 +587,8 @@ What you confirm, decline or take back stands in `decision-changes.jsonl` at the
 
 [`replacedDecisions`](settings.md#the-settings-file) changes the first row. With `"hide"`, a search only counts them. With `"full"`, it shows them whole, with the decision that replaced them. When nothing else matches, the lines are shown even with `"hide"`. In SSH mode, the setting of the canonical host counts.
 
+A decision without a line about a later one can still have been changed since. The mark is missing until a run has looked at it, and a run can miss a change.
+
 A search for the exact ID, `project decision list` and `project decision show` never shorten the decision. They name the newer one where it is available. `project decision show --raw` prints only the bytes of the file.
 
 ### project extract-run
