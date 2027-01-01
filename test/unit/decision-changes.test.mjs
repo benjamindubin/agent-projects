@@ -243,6 +243,22 @@ describe("project decision review confirm", () => {
     assert.deepEqual(lines(env), []);
   });
 
+  it("does not finish an interrupted second confirmation once the words have changed, and says so", async (t) => {
+    const { env, id } = await looked(t);
+    await env.json("confirm", id);
+    await env.json("undo", id);
+    const before = readFileSync(marksPath(env), "utf8");
+    const opId = newOpId();
+    await env.json("confirm", id, "--op-id", opId);
+    interrupt(env, opId);
+    writeFileSync(marksPath(env), before);
+    env.decision("web/port", { title: OLD, date: "2026-01-02", words: "Use port 9090" });
+    const { status, stdout } = await env.project("recover-ops");
+    assert.equal(status, 0);
+    assert.match(stdout, /Nothing was marked/);
+    assert.equal(readFileSync(marksPath(env), "utf8"), before);
+  });
+
   it("finishes an interrupted undo also after the words have changed", async (t) => {
     const { env, id } = await looked(t);
     await env.json("confirm", id);
