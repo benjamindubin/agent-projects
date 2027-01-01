@@ -1,17 +1,28 @@
 // The nightly job: script/setup installs it, changes it and removes it as decisionReview.schedule says. A stand-in takes the
 // place of launchctl and systemctl, so no test touches the scheduler of this computer.
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { removeSchedule } from "../../lib/schedule.mjs";
 import { runCommand } from "../helpers/run-command.mjs";
 import { tempDir } from "../helpers/temp.mjs";
 
 const SETUP = resolve(fileURLToPath(import.meta.url), "../../../script/setup");
 const NIGHT = { time: "05:30", reportDay: "monday" };
 
-// Knows one job. Loading writes a file, unloading deletes it, and asking for the job looks for it.
+// Knows one job. Loading writes a file, unloading deletes it, and asking for the job looks for it. As the real ones do,
+// launchctl fails to unload a job that it does not have, and systemctl disables one that is stopped.
 const SCHEDULER = `#!${process.execPath}
 const { appendFileSync, existsSync, rmSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
@@ -23,7 +34,8 @@ if (existsSync(join(__dirname, "refuse-" + args.filter((one) => one !== "--user"
   process.exit(5);
 }
 if (args.includes("bootstrap") || args.includes("enable")) writeFileSync(loaded, "");
-else if (args.includes("bootout") || args.includes("disable")) rmSync(loaded);
+else if (args.includes("bootout")) process.exitCode = existsSync(loaded) ? rmSync(loaded) : 3;
+else if (args.includes("disable")) rmSync(loaded, { force: true });
 else if (args.includes("print")) process.exit(existsSync(loaded) ? 0 : 113);
 else if (args.includes("is-active")) process.exit(existsSync(loaded) ? 0 : 3);
 `;
@@ -177,19 +189,53 @@ describe("the nightly look for replaced decisions", () => {
     assert.ok(mac.job().join("\n").includes(second));
   });
 
-  it("keeps its files when the scheduler does not say whether it runs", async (t) => {
+  it("is removed also when the scheduler does not say whether it runs", async (t) => {
     const mac = computer(t);
-    mac.settings(NIGHT);
-    await mac.setup();
-    writeFileSync(join(mac.programs, `refuse-${process.platform === "darwin" ? "print" : "is-active"}`), "");
-    mac.settings(null);
+    const refusal = join(mac.programs, `refuse-${process.platform === "darwin" ? "print" : "is-active"}`);
     for (const args of [[], ["--uninstall"]]) {
+      mac.settings(NIGHT);
+      await mac.setup();
+      writeFileSync(refusal, "");
+      mac.settings(null);
       const { status, stderr } = await mac.setup(...args);
-      assert.equal(status, 1);
-      assert.match(stderr, /the scheduler says no/);
-      assert.notDeepEqual(mac.job(), []);
-      assert.equal(mac.isLoaded(), true);
+      assert.equal(status, 0, stderr);
+      assert.deepEqual([mac.job(), mac.isLoaded()], [[], false]);
+      rmSync(refusal);
     }
+  });
+
+  it("is only files when macOS does not know it any more", (t) => {
+    const mac = computer(t);
+    const folder = join(mac.home, "Library/LaunchAgents");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "agent-projects-decision-review.plist"), "");
+    assert.equal(removeSchedule({ env: mac.env, home: mac.home, binDir: "", platform: "darwin" }), true);
+    assert.deepEqual(readdirSync(folder), []);
+  });
+
+  it("is disabled on Linux also when its timer is stopped, and keeps its files when that fails", (t) => {
+    const linux = computer(t);
+    const where = { env: linux.env, home: linux.home, binDir: "", platform: /** @type {const} */ ("linux") };
+    const folder = join(linux.home, "cfg/systemd/user");
+    mkdirSync(folder, { recursive: true });
+    const files = ["service", "timer"].map((kind) => `agent-projects-decision-review.${kind}`);
+    for (const file of files) writeFileSync(join(folder, file), "");
+
+    writeFileSync(join(linux.programs, "refuse-disable"), "");
+    assert.throws(() => removeSchedule(where), /the scheduler says no/);
+    assert.deepEqual(readdirSync(folder), files);
+    rmSync(join(linux.programs, "refuse-disable"));
+
+    assert.equal(linux.isLoaded(), false);
+    assert.equal(removeSchedule(where), true);
+    assert.equal(linux.calls().filter((call) => call.includes("disable")).length, 2);
+    assert.deepEqual(readdirSync(folder), []);
+
+    // Left behind by a setup that stopped halfway. Without its timer, systemctl has nothing to disable.
+    writeFileSync(join(folder, files[0] ?? ""), "");
+    writeFileSync(join(linux.programs, "refuse-disable"), "");
+    assert.equal(removeSchedule(where), true);
+    assert.deepEqual(readdirSync(folder), []);
   });
 
   it("is removed once the settings name none, and by --uninstall", async (t) => {

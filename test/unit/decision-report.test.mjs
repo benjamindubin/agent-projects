@@ -223,8 +223,20 @@ describe("project decision review report", () => {
     assert.equal("report" in (await env.json("run", "--report-day", "sunday")), false);
 
     // The day comes again a week after the run that had nothing new.
-    writeFileSync(join(folder, "nothing-new.json"), JSON.stringify({ at: weekAgo }));
+    const nothingNew = join(folder, "nothing-new.json");
+    writeFileSync(nothingNew, JSON.stringify({ ...JSON.parse(readFileSync(nothingNew, "utf8")), at: weekAgo }));
     assert.equal(typeof (await env.json("run", "--report-day", "sunday")).report, "string");
+  });
+
+  it("comes for a vault that the settings name since a run that had nothing new", async (t) => {
+    const env = setup(t);
+    env.pair();
+    for (const name of ["one", "two"]) env.answers(name, []);
+    assert.equal((await env.json("run", "--report-day", "sunday")).report, null);
+    assert.equal("report" in (await env.json("run", "--report-day", "sunday")), false);
+    env.configure({ vaults: ["main", "second"] });
+    assert.equal((await env.json("run", "--report-day", "sunday")).report, null);
+    assert.equal("report" in (await env.json("run", "--report-day", "sunday")), false);
   });
 
   it("never takes the place of another report of the same day", async (t) => {

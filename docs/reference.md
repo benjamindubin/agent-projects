@@ -556,7 +556,7 @@ A finding that only one of several makers has gets no label either. With `propos
 
 #### The report
 
-`run --report` looks first and then makes a report, when there is something new for you: a label, a finding that the last report did not have, or decisions that it could not look at. When the run stops early, the report says how many are left. With `--dry-run`, there is no report. With `--vault`, the report is about that vault, and what waits in the others stays in the list. Such a run does not take the place of the weekly report.
+`run --report` looks first and then makes a report, when there is something new for you: a label, a finding that the last report did not have, or decisions that it could not look at. When the run stops early, the report says how many are left. With `--dry-run`, there is no report. With `--vault`, the report is about that vault, and what waits in the others stays in the list. A run takes the place of the weekly report only when it looked in every vault of the settings, also with `--vault`.
 
 `--report-day DAY` does the same once a week: on that day of this computer, such as `sunday`, or on the next run when none ran that day. A run on that day with nothing new makes no report, and what is found later waits for the next week. The first run counts as such a day. [`schedule`](settings.md#look-for-replaced-decisions) uses it every day.
 
