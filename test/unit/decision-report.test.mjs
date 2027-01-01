@@ -166,6 +166,30 @@ describe("project decision review report", () => {
     assert.deepEqual([report.summary.notLookedAt, report.task.state], [1, "done"]);
   });
 
+  it("asks the person about every pair on which the makers differ", async (t) => {
+    for (const [two, verdict, agreement] of [
+      [[], "part", "one"],
+      [[replaced], "part", "agreed"],
+    ]) {
+      const env = setup(t, { review: { labelParts: undefined } });
+      env.pair();
+      env.answers("one", [part]);
+      env.answers("two", two);
+      await env.json("run", "--report");
+      const { changed, toDecide, task } = await env.json("report");
+      assert.deepEqual([changed.length, task.unanswered], [0, 1]);
+      const [item] = toDecide;
+      assert.deepEqual([item.verdict, item.agreement, item.status], [verdict, agreement, "open"]);
+      const { stdout } = await env.project("decision", "review", "report");
+      assert.match(
+        stdout,
+        agreement === "one"
+          ? /only one maker says so/
+          : /but the makers differ[\s\S]*What falls: the port[\s\S]*two: replaced/,
+      );
+    }
+  });
+
   it("is made once a week when the run names a day", async (t) => {
     const { env, id } = await week(t);
     env.decision("ops/blue", { title: "A new color", date: "2026-01-20", words: "Everything is blue" });
@@ -235,7 +259,8 @@ describe("project decision review report", () => {
       assert.match(stderr, /There is no report/);
     }
     assert.deepEqual((await env.json("report", "list")).reports, []);
-    assert.equal((await refused(env, "run", "--dry-run", "--report")).status, 2);
+    await env.json("run", "--dry-run", "--report");
+    assert.deepEqual((await env.json("report", "list")).reports, []);
   });
 
   it("writes nothing into a vault, and loses no answer with the state folder", async (t) => {

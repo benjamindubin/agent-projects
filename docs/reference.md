@@ -524,12 +524,13 @@ The run stops when a model program cannot start or fails, or when the search by 
 
 `list` shows the findings below the newer decision, the newest first. Each has an ID and both decisions in your words. When a record marks no words as yours, the list says so and shows its text. A finding of the model programs also has the quotations and the reason. A finding is left out once either decision has changed, until the next run.
 
-| It says                      | Meaning                                                                         |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| `and two makers agree`       | Models of two makers found a change. When one says "in part", so does the list. |
-| `but only one maker says so` | The models of the other makers read the pair in full and found no change        |
-| `says the only maker asked`  | The settings have programs of one maker only                                    |
-| `as a decision itself says`  | No program was asked. One decision names the other in its front matter.         |
+| It says                                                  | Meaning                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `and two makers agree`                                   | Models of two makers found the same change                               |
+| `but the makers differ on whether all of it is replaced` | One says replaced, another says in part. The list goes by "in part".     |
+| `but only one maker says so`                             | The models of the other makers read the pair in full and found no change |
+| `says the only maker asked`                              | The settings have programs of one maker only                             |
+| `as a decision itself says`                              | No program was asked. One decision names the other in its front matter.  |
 
 The look can miss a replaced decision. A decision that is not in the list is not proven to be valid.
 
@@ -555,12 +556,12 @@ A finding that only one of several makers has gets no label either. With `propos
 
 #### The report
 
-`run --report` looks first and then makes a report, when there is something new for you: a label, a finding that the last report did not have, or decisions that it could not look at. When the run stops early, the report says how many are left. `--report-day DAY` does the same once a week: on that day of this computer, such as `sunday`, or on the next run when none ran that day. The first report comes with the first run. [`schedule`](settings.md#look-for-replaced-decisions) uses it every day.
+`run --report` looks first and then makes a report, when there is something new for you: a label, a finding that the last report did not have, or decisions that it could not look at. When the run stops early, the report says how many are left. With `--dry-run`, there is no report. `--report-day DAY` does the same once a week: on that day of this computer, such as `sunday`, or on the next run when none ran that day. The first report comes with the first run. [`schedule`](settings.md#look-for-replaced-decisions) uses it every day.
 
 `report` shows the last one, and `report <report-id>` an earlier one. `report list` shows all of them, the newest first. A report has up to three lists:
 
 - **Changed in part:** what the runs labelled since the last report. Confirm, correct or take back each one.
-- **To decide:** every finding that waits for you. Once you have answered all of them, the report is done.
+- **To decide:** every finding that waits for you, also one that only one maker has, whatever `propose` says. Once you have answered all of them, the report is done.
 - **Left out:** a few pairs that were compared without a finding, drawn at random. `decline` says that both are valid. When a change was missed, name it: `confirm <id> --as replaced`, or `--as part --falls "WORDS"`.
 
 What you have not answered moves into the next report, so there is one open list. An earlier report stays as it was when the next one came, and `undo` still works on its answers. An answer with an ID that is out of date is refused, and the report shows the present one.

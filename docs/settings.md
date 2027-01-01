@@ -327,19 +327,21 @@ When the program is missing, fails, cannot search the vault, ran without its mod
 }
 ```
 
-| Field        | Default           | What it does                                                                                                              |
-| ------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `since`      | required          | The first day to look at. Today's date begins with new decisions. An earlier date takes in old ones too.                  |
-| `judges`     | `[]`              | The model programs that compare decisions, in their order. Each has a `name`, the `maker` of its model, and a `command`.  |
-| `vaults`     | the default vault | The vaults to look at. A decision is compared only with others of its own vault.                                          |
-| `projects`   | `null`            | Look only at new decisions of these projects. The older ones can still be from every project of the vault.                |
-| `candidates` | `25`              | How many older decisions the search brings up for each new one. The run says for how many there were more.                |
-| `propose`    | `"agreed"`        | `"agreed"` leaves out what only one of several makers finds, and the list says how many that is. `"all"` lists those too. |
-| `labelParts` | `true`            | Whether a run labels a decision when two makers both say that it changed in part. With `false`, each one waits for you.   |
-| `sample`     | `3`               | How many pairs that were compared and left out each report shows, drawn at random, so that you can see what was missed.   |
-| `schedule`   | `null`            | The `time` of a look every day, and the `reportDay`, such as `{ "time": "05:00", "reportDay": "sunday" }`. Sunday ships.  |
+| Field        | Default           | What it does                                                                                                                 |
+| ------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `since`      | required          | The first day to look at. Today's date begins with new decisions. An earlier date takes in old ones too.                     |
+| `judges`     | `[]`              | The model programs that compare decisions, in their order. Each has a `name`, the `maker` of its model, and a `command`.     |
+| `vaults`     | the default vault | The vaults to look at. A decision is compared only with others of its own vault.                                             |
+| `projects`   | `null`            | Look only at new decisions of these projects. The older ones can still be from every project of the vault.                   |
+| `candidates` | `25`              | How many older decisions the search brings up for each new one. The run says for how many there were more.                   |
+| `propose`    | `"agreed"`        | `"agreed"` leaves what only one of several makers finds out of the list, which counts it. `"all"` lists it. A report has it. |
+| `labelParts` | `true`            | Whether a run labels a decision when two makers both say that it changed in part. With `false`, each one waits for you.      |
+| `sample`     | `3`               | How many pairs that were compared and left out each report shows, drawn at random, so that you can see what was missed.      |
+| `schedule`   | `null`            | The `time` of a look every day, and the `reportDay`, such as `{ "time": "05:00", "reportDay": "sunday" }`. Sunday ships.     |
 
-**Let it run by itself.** With `schedule` at `null`, a look runs only when you start one. Set it and run `script/setup`. Setup installs a job that looks every day at that time and makes a report once a week, on `reportDay`: a launchd agent on macOS, a systemd user timer on Linux. On another system, setup prints the command for a scheduler of your own. The job writes what it says to `decision-review.log` in the state folder. To change or stop it, change `schedule` and run `script/setup` again. `--check` says whether the job is as the settings say, and `--uninstall` removes it. In SSH mode, set it on the canonical host.
+**Let it run by itself.** With `schedule` at `null`, a look runs only when you start one. Set it and run `script/setup`. Setup installs a job that looks every day at that time and makes a report once a week, on `reportDay`: a launchd agent on macOS, a systemd user timer on Linux. On another system, setup prints the command for a scheduler of your own.
+
+The job writes what it says to `decision-review.log` in the state folder. To change or stop it, change `schedule` and run `script/setup` again. `--check` says whether the job is as the settings say, and `--uninstall` removes it. In SSH mode, set it on the canonical host.
 
 **Use two makers.** A finding counts as agreed only when models of two makers have it. Two programs of one maker count as one opinion. With one program, each finding says that nobody else was asked.
 
