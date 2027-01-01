@@ -305,7 +305,7 @@
                 },
                 {
                   "name": "undo",
-                  "does": "takes back what was confirmed or declined",
+                  "does": "takes back what was confirmed, declined or labelled by a run",
                   "options": ["--vault", "--reason", "--op-id"],
                   "subcommands": []
                 }

@@ -208,7 +208,8 @@ describe("a reason with an answer", () => {
     const { env } = await looked(t);
     const [{ id }] = lines(env);
     await env.json("undo", id, "--reason", "Only the port moved");
-    assert.equal(lines(env).at(-1).reason, "Only the port moved");
+    const line = lines(env).at(-1);
+    assert.deepEqual([line.by, line.reason], ["person", "Only the port moved"]);
     assert.deepEqual((await env.json("list", "--done")).decided, []);
   });
 

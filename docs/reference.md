@@ -548,7 +548,7 @@ These findings get no label and wait for you in `list`:
 - A pair that one maker calls replaced and another changed in part.
 - Two decisions of one day without times, when each is said to have changed the other.
 
-A finding that only one maker has gets no label either. With `propose` as shipped, `list` only counts it. Set it to `"all"` to see it.
+A finding that only one of several makers has gets no label either. With `propose` as shipped, `list` only counts it. Set it to `"all"` to see it.
 
 `confirm` makes the label yours. `decline` takes it away, and so does `undo`, which also puts the finding back into `list`. After any answer of yours, a run labels that pair again only once the words of one side have changed. A run also labels what earlier runs found and what was finished before it stopped, but only for the newer decisions that it is about: those of its projects, dated on or after its first day. `--dry-run` labels nothing. To get no labels, set [`labelParts`](settings.md#look-for-replaced-decisions) to `false`.
 
