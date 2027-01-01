@@ -128,7 +128,7 @@ After writing, the host reads the file back and compares its size and SHA-256 wi
 }
 ```
 
-`location` is the absolute path on the canonical host. When the record lands in the unassigned inbox, standard error also carries a warning with the bucket and the reason.
+`location` is the absolute path on the canonical host. When the record lands in the unassigned inbox, the receipt has one more field, `notice`. It is a text with the reason, the location, and the command that files the record into a project. Standard error carries the same text. Show it to whoever asked for the decision, because nobody looks in the inbox by themselves.
 
 | Exit code | Meaning                                                                                                                               |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------- |

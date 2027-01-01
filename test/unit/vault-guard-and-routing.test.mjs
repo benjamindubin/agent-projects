@@ -273,11 +273,11 @@ describe("vault-guard zone rules and rows 1 to 12 of the routing table", () => {
     ];
 
     for (const kind of /** @type {const} */ (["decision", "run"])) {
-      // Row 1: unknown explicitVault -> unknown
+      // Row 1: unknown explicitVault without a project -> unknown
       const r1 = resolveFilingTarget({
         kind,
         explicitVault: "bogus",
-        explicitProject: "sys-app",
+        explicitProject: null,
         attestedCwd: repoSys,
         attestedSession: null,
         settings,
@@ -285,6 +285,25 @@ describe("vault-guard zone rules and rows 1 to 12 of the routing table", () => {
       });
       assert.equal(r1.unassignedBucket, "unknown");
       assert.equal(r1.reason, "unknown-vault");
+
+      // Rows 6-8: beside a project, an unknown explicitVault counts as none.
+      for (const [explicitProject, expected] of /** @type {const} */ ([
+        ["sys-app", { bucketType: "assigned", vault: "sys", reason: "explicit-project" }],
+        ["sealed-proj", { bucketType: "unassigned", vault: "sys", reason: "sealed-project" }],
+        ["shared", { bucketType: "unassigned", vault: null, reason: "ambiguous-project" }],
+        ["nowhere", { bucketType: "unassigned", vault: null, reason: "unknown-project" }],
+      ])) {
+        const { bucketType, vault, reason } = resolveFilingTarget({
+          kind,
+          explicitVault: "bogus",
+          explicitProject,
+          attestedCwd: repoSys,
+          attestedSession: null,
+          settings,
+          projects,
+        });
+        assert.deepEqual({ bucketType, vault, reason }, expected);
+      }
 
       // Row 2: explicitProject + explicitVault active unsealed -> assigned (supersedes conflicting attestedCwd!)
       const r2 = resolveFilingTarget({
