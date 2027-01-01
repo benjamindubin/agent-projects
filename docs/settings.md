@@ -1,6 +1,6 @@
 # Settings
 
-This page lists every setting `agent-projects` reads, where it reads them from, and the state it keeps. Every command works without a settings file. See [Run without settings](#run-without-settings).
+This page lists every setting `agent-projects` reads, where it reads them from, and the state it keeps. Every command works without a settings file, except `project decision review`, which is off until you [turn it on](#look-for-replaced-decisions). See [Run without settings](#run-without-settings).
 
 ## Where files live
 
@@ -127,6 +127,8 @@ The settings file is one JSON object. Every key is optional. A key you leave out
 | `maxAmendmentDepth`    | integer          | `16`                                      | Maximum hop depth when traversing transitive decision amendment chains                                                                                                                          |
 | `classifier`           | object or null   | `null`                                    | Optional System One endpoint for decision search. See [Decision classifier](#decision-classifier).                                                                                              |
 | `passageSearch`        | object or null   | `null`                                    | Optional program that finds decisions by meaning. See [Passage search](#passage-search).                                                                                                        |
+| `replacedDecisions`    | string           | `"line"`                                  | How a search shows a decision that you confirmed as replaced: `"line"`, `"hide"` or `"full"`. See [Marked decisions](reference.md#marked-decisions).                                            |
+| `decisionReview`       | object or null   | `null`                                    | Optional look for decisions that a newer one replaced. See [Look for replaced decisions](#look-for-replaced-decisions).                                                                         |
 | `indexOpenMaxRetries`  | integer          | `5`                                       | How many times in all a command tries to open the decision index when another command replaces the index while it is being opened. After the last try, the command locks the index and goes on. |
 | `reservedDirDenyUsers` | array of strings | `[]`                                      | The macOS accounts, by user name, that may not open project `work/` folders. See [Reserved directories](#reserved-directories).                                                                 |
 | `agentSkills`          | boolean          | `true`                                    | Whether setup adds the skills to Pi and Claude Code, and the decision search to Pi. See [`agentSkills`](#agentskills).                                                                          |
@@ -166,14 +168,14 @@ Vault names are lowercase kebab-case. The name `unknown` is reserved for the una
 
 `agent-projects` removes trailing slashes from the three folder fields and changes nothing else in them. Each field must then be a relative path inside `root`, with no empty, `.`, or `..` parts and no backslashes. A leading slash makes the settings invalid. No two of the three folders in one vault may overlap. The kind fixes some of these fields and limits what may sit at the top of the vault.
 
-| Kind       | Fixed folders                                                     | Allowed top-level folders                                                    | Allowed top-level files                                                         |
-| ---------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `system`   | `projectsDir`, `archiveDir`, and `recordsDir` keep their defaults | `knowledge`, `learning`, `records`, `projects`, `archive`                    | `AGENTS.md`, `README.md`, `DOMAIN.md`, `CONTEXT.md`                             |
-| `personal` | `projectsDir` and `archiveDir` keep their defaults                | `areas`, `sources`, `people`, `profile`, `projects`, `learning`, `archive`   | `AGENTS.md`, `README.md`, `DOMAIN.md`, `PROFILE.md`, `CONTEXT.md`               |
-| `company`  | `projectsDir` and `archiveDir` keep their defaults                | `areas`, `sources`, `people`, `artifacts`, `projects`, `learning`, `archive` | `AGENTS.md`, `README.md`, `DOMAIN.md`, `PROFILE.md`, `CONTEXT.md`, `PROJECT.md` |
-| `generic`  | none                                                              | any                                                                          | any                                                                             |
+| Kind       | Fixed folders                                                     | Allowed top-level folders                                                    | Allowed top-level files                                                                                   |
+| ---------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `system`   | `projectsDir`, `archiveDir`, and `recordsDir` keep their defaults | `knowledge`, `learning`, `records`, `projects`, `archive`                    | `AGENTS.md`, `README.md`, `DOMAIN.md`, `CONTEXT.md`, `decision-changes.jsonl`                             |
+| `personal` | `projectsDir` and `archiveDir` keep their defaults                | `areas`, `sources`, `people`, `profile`, `projects`, `learning`, `archive`   | `AGENTS.md`, `README.md`, `DOMAIN.md`, `PROFILE.md`, `CONTEXT.md`, `decision-changes.jsonl`               |
+| `company`  | `projectsDir` and `archiveDir` keep their defaults                | `areas`, `sources`, `people`, `artifacts`, `projects`, `learning`, `archive` | `AGENTS.md`, `README.md`, `DOMAIN.md`, `PROFILE.md`, `CONTEXT.md`, `PROJECT.md`, `decision-changes.jsonl` |
+| `generic`  | none                                                              | any                                                                          | any                                                                                                       |
 
-Names that start with a dot are allowed at the top of every kind. Neither the `personal` list nor the `company` list includes `records`, so `project-record` refuses the default `recordsDir` in those vaults. Use a `system` or `generic` vault for `recordsVault`.
+Names that start with a dot are allowed at the top of every kind. `project` itself writes `decision-changes.jsonl` with your first answer about a [replaced decision](reference.md#marked-decisions). Neither the `personal` list nor the `company` list includes `records`, so `project-record` refuses the default `recordsDir` in those vaults. Use a `system` or `generic` vault for `recordsVault`.
 
 ### Folder map
 
@@ -278,6 +280,73 @@ The program prints one JSON object:
 When the program is missing, fails, cannot search the vault, ran without its models, or knows none of the places, decision search says so in one line and goes on with the classifier or keywords. When it knows only some of the places, `project` asks again without the others and names them, because their decisions are missing from the results. It also says when the program has not indexed the current text of a decision.
 
 `--keyword` does not ask the program. Neither does a search for a decision ID, or `--semantic --deep`, which scans the full scope with the classifier.
+
+### Look for replaced decisions
+
+`decisionReview` turns on [`project decision review`](reference.md#project-decision-review), which looks for older decisions that a newer one replaced or changed. It is off as shipped. In SSH mode, set it on the canonical host.
+
+```json
+{
+  "decisionReview": {
+    "since": "2026-01-31",
+    "judges": [
+      {
+        "name": "claude",
+        "maker": "Anthropic",
+        "command": [
+          "claude",
+          "-p",
+          "--tools",
+          "",
+          "--setting-sources",
+          "",
+          "--strict-mcp-config",
+          "--no-session-persistence"
+        ]
+      },
+      {
+        "name": "codex",
+        "maker": "OpenAI",
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--disable",
+          "shell_tool",
+          "--web-search",
+          "disabled",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--ignore-user-config",
+          "-"
+        ]
+      }
+    ]
+  }
+}
+```
+
+| Field        | Default           | What it does                                                                                                              |
+| ------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `since`      | required          | The first day to look at. Today's date begins with new decisions. An earlier date takes in old ones too.                  |
+| `judges`     | `[]`              | The model programs that compare decisions, in their order. Each has a `name`, the `maker` of its model, and a `command`.  |
+| `vaults`     | the default vault | The vaults to look at. A decision is compared only with others of its own vault.                                          |
+| `projects`   | `null`            | Look only at new decisions of these projects. The older ones can still be from every project of the vault.                |
+| `candidates` | `25`              | How many older decisions the search brings up for each new one. The run says for how many there were more.                |
+| `propose`    | `"agreed"`        | `"agreed"` leaves out what only one of several makers finds, and the list says how many that is. `"all"` lists those too. |
+
+**Use two makers.** A finding counts as agreed only when models of two makers have it. Two programs of one maker count as one opinion. With one program, each finding says that nobody else was asked.
+
+**The order counts.** The first program reads every older decision in short, and the others read only what it found. So put the one with the larger allowance first. What the first program misses, nobody finds.
+
+**Words that are recognized save reading.** When a record marks no words as yours, the programs get the whole record. If your records use other headings for your words or for the question, name them in [`decisionParser`](#decision-parser).
+
+**A model program** reads the question on standard input and prints the model's answer on standard output. `project` starts it without a shell, in an empty temporary folder, and waits as long as it needs. It has the rights of your account, so switch off its tools as far as you can. The text of your decisions goes to the provider of the model.
+
+The Claude command above gives the model no built-in tool. The Codex command takes away its shell and the web search, and its sandbox lets it write nothing. Codex keeps some tools of its own, such as one that opens an image file. `project` does nothing with an answer except keep it as a finding for you.
+
+**Older decisions are found** by the [passage search](#passage-search) or the [classifier](#decision-classifier). Without either, only decisions that name each other are compared. Without a model program, the look lists what your decisions say themselves in `supersedes`, `superseded_by` and `amends`.
 
 ### Decision classifier
 
@@ -437,6 +506,7 @@ The `project decision` commands exit with code `2` when the group or other users
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `locks/`                | Lock files named `*.lock.sqlite`. Each is held only while a command runs and is never deleted.                                                                                                                                    |
 | `decision-index/`       | Private owner-only (`0700`/`0600`) per-vault SQLite FTS5 decision caches (`<vault>-<sha16>/`). Decision commands refuse to run if the state folder overlaps the target vault root, including an implicit working-directory vault. |
+| `decision-index/looks/` | Owner-only files, one for each decision that `project decision review run` has looked at. Delete the folder to look at all of them again.                                                                                         |
 | `ops/`                  | Pending and committed write intents, named `<op_id>.json`. `project recover-ops` finishes pending writes.                                                                                                                         |
 | `finished-ops.jsonl`    | The operations in `ops/` that are committed, so commands need not read each of those files. You can delete it. See [Finished operations](reference.md#finished-operations).                                                       |
 | `dedup/carries/`        | Durable carry deduplication ledger entries, named `<sha256>.json`, one for each `--dedup-key` in each records folder. Entries survive carry closure.                                                                              |
@@ -448,4 +518,4 @@ The `project decision` commands exit with code `2` when the group or other users
 | `unassigned/`           | The default `unassignedRoot`                                                                                                                                                                                                      |
 | `install-manifest.json` | What `script/setup` installed, so `--check` and `--uninstall` know what to look at                                                                                                                                                |
 
-These canonical writes record an intent in `ops/`: `project new`, `project archive`, `project rename`, `project move`, `project unassigned assign`, `project charter set`, `project ticket new`, `project ticket claim`, `project ticket close`, `project rebuild-run-index`, `project-record error`, `project-record carry`, `project-record resolve`, decision filings, review filings, and run commits on the canonical host. `project recover-ops` records an intent there too. File writes also keep an `<op_id>.payload` until they commit. `project recover-ops` deletes a payload that has no intent. Run commits keep their staged folder instead. `project recover-ops` stores its selection in the intent itself.
+These canonical writes record an intent in `ops/`: `project new`, `project archive`, `project rename`, `project move`, `project unassigned assign`, `project charter set`, `project ticket new`, `project ticket claim`, `project ticket close`, `project rebuild-run-index`, `project-record error`, `project-record carry`, `project-record resolve`, `project decision review confirm`, `decline` and `undo`, decision filings, review filings, and run commits on the canonical host. `project recover-ops` records an intent there too. File writes also keep an `<op_id>.payload` until they commit. `project recover-ops` deletes a payload that has no intent. Run commits keep their staged folder instead. `project recover-ops` stores its selection in the intent itself.

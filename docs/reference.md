@@ -30,7 +30,7 @@ These options work on `project` and `project-record`.
 | `--help`, `-h`     | Prints usage                                                                                         |
 | `--version`        | Prints the version, as `project --version` alone                                                     |
 
-`--op-id` works on these subcommands: `project new`, `project archive`, `project rename`, `project move`, `project unassigned assign`, `project charter set`, `project ticket new`, `project ticket claim`, `project ticket close`, `project rebuild-run-index`, `project recover-ops`, `project-record error`, `project-record carry`, and `project-record resolve`. Without it, each run uses a new ID. If a crash interrupted the first attempt, a retry with the same ID finishes that write before it returns. The same ID with a different subcommand or different input exits with code `4`. See [Crash recovery](#crash-recovery).
+`--op-id` works on these subcommands: `project new`, `project archive`, `project rename`, `project move`, `project unassigned assign`, `project charter set`, `project ticket new`, `project ticket claim`, `project ticket close`, `project decision review confirm`, `decline` and `undo`, `project rebuild-run-index`, `project recover-ops`, `project-record error`, `project-record carry`, and `project-record resolve`. Without it, each run uses a new ID. If a crash interrupted the first attempt, a retry with the same ID finishes that write before it returns. The same ID with a different subcommand or different input exits with code `4`. See [Crash recovery](#crash-recovery).
 
 A wrong name stops a command with exit code `2`: a settings file named by `--config` or `PROJECTS_CONFIG` that does not exist, an unknown key in the settings file, or a vault `root` that is neither absolute nor starts with `~/`. `project check`, `project list`, `project ticket list`, and `project decision list` also refuse a `--vault` name that the settings do not have.
 
@@ -150,7 +150,7 @@ Every write into a vault passes these checks first. A write that breaks one exit
 - Folder names are lowercase kebab-case. File names are lowercase kebab-case with optional extensions, such as `notes.md`.
 - These file names are always allowed: `AGENTS.md`, `README.md`, `PROJECT.md`, `DOMAIN.md`, `PROFILE.md`, `CONTEXT.md`, `_STATUS`, and `_STATUS.md`. Names that start with a dot are allowed too.
 - File names that start with `_moc` are refused. Folder names of the form `expenses-YYYY` are refused.
-- A file may not sit directly inside a folder named `areas`, `sources`, `artifacts`, `projects`, `archive`, or `knowledge`. A file also may not sit beside subfolders. Paths inside a project folder, inside `evidence/`, inside a dot folder, or under `records/` in a `system` vault are exempt from these two checks.
+- A file may not sit directly inside a folder named `areas`, `sources`, `artifacts`, `projects`, `archive`, or `knowledge`. A file also may not sit beside subfolders. Paths inside a project folder, inside `evidence/`, inside a dot folder, or under `records/` in a `system` vault are exempt from these two checks. So is [`decision-changes.jsonl`](#marked-decisions), which `project` itself keeps at the top of every kind of vault.
 - In `system`, `personal`, and `company` vaults, no non-hidden file (not even `README.md`, `CONTEXT.md`, or `AGENTS.md`) may sit directly inside the top-level `learning/` folder. Place every learning file inside a topic folder under `learning/<topic>/`.
 - Paths under `archive/` are exempt from the naming checks. So are paths under `records/` in a `system` vault.
 - The vault kind limits the top level of the vault. See [settings.md](settings.md#vaults).
@@ -263,7 +263,7 @@ Key, project ID, ticket ID, and repository checks always cover every vault. `--v
 project archive <slug> [--vault V] [--reason TEXT] [--op-id ID]
 ```
 
-Moves an active project into the vault's `archiveDir` and sets its `status` to `archived`. Pins in the state folder's `pins/decisions/` and `pins/reviews/` follow the project's records to their new place. Relative links to the project are not updated, unlike in `project rename` and `project move`.
+Moves an active project into the vault's `archiveDir` and sets its `status` to `archived`. Pins in the state folder's `pins/decisions/` and `pins/reviews/` follow the project's records to their new place, and so do the [marks](#marked-decisions) of its decisions. Relative links to the project are not updated, unlike in `project rename` and `project move`.
 
 Interrupted writes to the project are finished first: filings of decisions, reviews and runs, `project unassigned assign`, ticket commands, `project charter set`, `project rebuild-run-index`, `project move` into or out of the project, and `project rename`. After an interrupted rename, the project is archived under its new slug. A write that cannot finish stays pending, and `project check` reports it. The command refuses a sealed project, and a slug that already exists in the archive.
 
@@ -275,7 +275,7 @@ project rename <old-slug> <new-slug> [--vault V] [--key K] [--op-id ID]
 
 Moves an active project folder to `<new-slug>`, sets `slug` in `PROJECT.md` to `<new-slug>`, and adds the previous slug to `aliases`. The project keeps its `project_id` and its existing ticket IDs. Pass `--key K` to set a new ticket key for future tickets.
 
-After moving the folder, the command updates assigned pins under the state folder's `pins/decisions/` and `pins/reviews/`, updates `stored_dir` paths in the project's `work/runs-index.jsonl`, replaces the old slug in `related_projects` of other active unsealed charters, and rewrites relative Markdown links that target the moved folder in active unsealed vault files. Markdown link rewriting skips sealed projects, archived folders, each vault's configured `recordsDir`, `decisions/`, `work/`, `evidence/`, fenced code blocks, inline code spans, external URLs, and plain prose.
+After moving the folder, the command updates assigned pins under the state folder's `pins/decisions/` and `pins/reviews/`, updates `stored_dir` paths in the project's `work/runs-index.jsonl`, keeps the [marks](#marked-decisions) of its decisions on them, replaces the old slug in `related_projects` of other active unsealed charters, and rewrites relative Markdown links that target the moved folder in active unsealed vault files. Markdown link rewriting skips sealed projects, archived folders, each vault's configured `recordsDir`, `decisions/`, `work/`, `evidence/`, fenced code blocks, inline code spans, external URLs, and plain prose.
 
 Links are read as CommonMark defines them. A link can wrap to the next line of its paragraph. A definition such as `[label]: target "title"` counts when nothing else follows it, also inside a `>` quote. A footnote such as `[^1]: text` is not a definition, but links in its text are updated.
 
@@ -301,7 +301,7 @@ Moves one item from an active project to the same standard folder of another act
 
 A path is absolute, or relative to the `--from` project. Without `--from`, a relative path starts at the current folder. In `ssh` mode the canonical host reads the path, so give `--from` or an absolute path on that host. `--from` also picks one project when more than one holds the ID.
 
-The item keeps its ID and its bytes, with two exceptions in tickets and documents: a text `project` field in the frontmatter gets the new slug, and relative Markdown links are updated. A decision record is never changed. Its pin moves to the new path. A run keeps its manifest, and its row moves from one `work/runs-index.jsonl` to the other.
+The item keeps its ID and its bytes, with two exceptions in tickets and documents: a text `project` field in the frontmatter gets the new slug, and relative Markdown links are updated. A decision record is never changed. Its pin and its [mark](#marked-decisions) move to the new path. A run keeps its manifest, and its row moves from one `work/runs-index.jsonl` to the other.
 
 Links follow the rules of [`project rename`](#project-rename), and so does the check before the move: if the command cannot write in the folder of a file that needs a change, it exits with code `1` and changes nothing. It rewrites relative links to the item, and the item's own relative links, and skips the same places. It lists each link that this leaves broken, by file and line, and does not change it.
 
@@ -491,6 +491,69 @@ When a `dec-...` ID matches byte-identical verified files, the command returns t
 The old `file:` key of a decision that [`project move`](#project-move) moved shows the record at its new place, and `--json` adds the old key as `movedFrom`.
 
 With `--raw`, the command reads the file from disk and writes its exact bytes to standard output (or returns `rawMarkdown` and `rawBase64` inside the JSON output with `--json`). This command writes zero bytes inside any vault folder and refuses a state folder that overlaps the target vault root.
+
+### project decision review
+
+```text
+project decision review run [--vault V] [--project SLUG]... [--since YYYY-MM-DD] [--dry-run]
+project decision review list [--done] [--vault V]
+project decision review confirm <id>... [--as replaced | --as part --falls "WORDS"] [--vault V] [--op-id ID]
+project decision review decline <id>... [--vault V] [--op-id ID]
+project decision review undo <id>... [--vault V] [--op-id ID]
+```
+
+Finds older decisions that a newer one replaced or changed, and lists them for you. You then say which of them are right. Turn it on with [`decisionReview`](settings.md#look-for-replaced-decisions). It never changes a decision. `run` and `list` write nothing into a vault.
+
+`run` looks at each decision dated on or after `since` that it has not looked at yet, however the decision was filed. It takes the oldest first. For each one it does this:
+
+1. It finds older decisions in the same vault: those that name each other, and those that the search by meaning brings up. When both decisions of one day have a time, only the earlier one counts as older. When one of them has none, they are compared too, and the list says that the order is not recorded.
+2. It asks the first model program which of them the newer decision replaces, changes in part, or leaves as they are. That program reads the older ones in short: without the options you did not take, and without what an agent wrote. When a record marks no question, an agent's text stays, because it might contain the question. The other programs then read in full only what the first one found.
+3. It checks the quotations. Both have to stand letter for letter in the title, the question or your own words. What an agent wrote does not count. If one does not, or if a change in part does not say what falls, it asks that program once more. What fails again is left out and counted.
+4. It saves the result in the state folder.
+
+A program that is asked again answers the whole question again, and only that second answer counts. When the second one cannot be read, the first one does.
+
+A decision is looked at again when its title, its question, your words, its ID, its date or its written links change. The same holds for an older decision that is linked with it or that it was said to replace, and when their order changes. An added interpretation changes nothing by itself. A look without a search or without a model program is repeated once you add it.
+
+When the search could not look at every older decision, the run says so. The next run searches again, and asks the programs only when it finds others. It also searches again once a file can be read that could not be read before.
+
+`--vault`, `--project` and `--since` take the place of the settings for one run. `--dry-run` says how many decisions are left to look at, and starts no program. A second `run` waits until the first has ended.
+
+The run stops when a model program cannot start or fails, or when the search by meaning fails. It names the cause and exits with code `1`. The same happens on Ctrl-C. Finished looks are kept, and the next run goes on from there. When a program twice gives no answer that can be read, that decision is left for the next run, the others go on, and the exit code is `1`. In SSH mode, `run` exits with code `2`, because the model programs run on the canonical host.
+
+`list` shows the findings below the newer decision, the newest first. Each has an ID and both decisions in your words. When a record marks no words as yours, the list says so and shows its text. A finding of the model programs also has the quotations and the reason. A finding is left out once either decision has changed, until the next run.
+
+| It says                      | Meaning                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `and two makers agree`       | Models of two makers found a change. When one says "in part", so does the list. |
+| `but only one maker says so` | The models of the other makers read the pair in full and found no change        |
+| `says the only maker asked`  | The settings have programs of one maker only                                    |
+| `as a decision itself says`  | No program was asked. One decision names the other in its front matter.         |
+
+The look can miss a replaced decision. A decision that is not in the list is not proven to be valid.
+
+`confirm` marks the older decision as the list says. `--as replaced` or `--as part --falls "WORDS"` corrects that first, and the words say what is no longer valid. A finding of a written `amends` has no such words, so it needs them from you. `decline` records that both decisions are valid. The pair comes back only when the words of one of them change. `undo` takes either back, and the finding is open again, also when one of the two has moved since or the state folder is lost.
+
+Each of the three takes several IDs. Each ID succeeds or fails by itself, and the exit code is `1` when one failed. An ID stands for exactly what the list showed. Once a decision in it has changed, the ID is refused. `list --done` shows what you confirmed or declined, with the same IDs.
+
+**For agents:** run `confirm`, `decline` or `undo` only after the person said so for these findings.
+
+### Marked decisions
+
+What you confirm, decline or take back stands in `decision-changes.jsonl` at the top of the vault. The last line about a pair of decisions counts. `undo` works even when the state folder is lost.
+
+`project decision search`, `list` and `show`, and the Pi tool `decision_search`, read it:
+
+| The decision is                                            | A search shows                                                                                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| replaced                                                   | One line with the decision that replaced it. When that one was replaced too, the line names both. The valid one comes along in full. |
+| changed in part                                            | The whole decision, with the newer one and what is no longer valid                                                                   |
+| marked, and the words of one of the two changed since      | The whole decision, and that the mark is older than the words                                                                        |
+| changed by one that is archived, gone or not yours to read | The whole decision, and that a decision that is not available here changed it. Nothing else about that one.                          |
+
+[`replacedDecisions`](settings.md#the-settings-file) changes the first row. With `"hide"`, a search only counts them. With `"full"`, it shows them whole, with the decision that replaced them. When nothing else matches, the lines are shown even with `"hide"`. In SSH mode, the setting of the canonical host counts.
+
+A search for the exact ID, `project decision list` and `project decision show` never shorten the decision. They name the newer one where it is available. `project decision show --raw` prints only the bytes of the file.
 
 ### project extract-run
 
@@ -714,7 +777,7 @@ The inbox lives at `unassignedRoot`. Each bucket is a folder named after a vault
 
 ## Crash recovery
 
-These canonical writes record a durable intent in the state folder's `ops/` before publication: `project new`, `project archive`, `project rename`, `project move`, `project unassigned assign`, `project charter set`, `project ticket new`, `project ticket claim`, `project ticket close`, `project rebuild-run-index`, `project-record error`, `project-record carry`, `project-record resolve`, decision filings, review filings, and run commits on the canonical host. `project recover-ops` records an intent for itself too. `project recover-ops` can resume an interrupted write from its intent. Run source cleanup keeps its own journal, described in [Source cleanup](#source-cleanup).
+These canonical writes record a durable intent in the state folder's `ops/` before publication: `project new`, `project archive`, `project rename`, `project move`, `project unassigned assign`, `project charter set`, `project ticket new`, `project ticket claim`, `project ticket close`, `project rebuild-run-index`, `project-record error`, `project-record carry`, `project-record resolve`, `project decision review confirm`, `decline` and `undo`, decision filings, review filings, and run commits on the canonical host. `project recover-ops` records an intent for itself too. `project recover-ops` can resume an interrupted write from its intent. Run source cleanup keeps its own journal, described in [Source cleanup](#source-cleanup).
 
 - `project new` writes its intent with the charter in `ops/<op_id>.payload`. It builds the project in a hidden temporary folder beside the destination, then renames that folder into place.
 - New tickets and records write `ops/<op_id>.json` first, with the content in `ops/<op_id>.payload`. Then they publish the file and mark the intent committed. When a closed ticket moves to `tickets/done/`, the close also removes the open copy.
@@ -723,6 +786,7 @@ These canonical writes record a durable intent in the state folder's `ops/` befo
 - `project rebuild-run-index` checks each planned row against the live folder before publishing or accepting the saved index. The folder path, producer, run ID, manifest SHA-256, and entry count must still match, and stored permissions must pass verification. The saved index must also hold exactly one planned row for every folder that passes verification now. A folder that started to pass after planning, for example because someone fixed its permissions, stops the write.
 
   Two verified folders in `work/` with the same producer and run ID also stop the write, even if the second folder arrived after planning. A failed check leaves the intent pending and does not change the index, even if the interrupted write already put it in place.
+- `project decision review confirm`, `decline` and `undo` save their lines. Recovery adds those that are missing, also when the vault was moved as a whole. When the vault no longer holds both decisions with the same words, it marks nothing and says so. While the vault cannot be reached, the intent stays pending.
 - An archive writes its intent, moves the folder, sets `status: archived`, and records each step in the intent.
 - `project move` records both projects, both paths, and the item's SHA-256, or a folder's inode number, with any new content in `ops/<op_id>.payload`. It records three steps. The first moves the item, the second updates its content, pin, run index rows, and trace, and the third rewrites links in other files. Each attempt first checks that both projects are still active, unsealed, and in place. If the item changed since the plan, the write fails. `project ticket claim`, `project ticket close`, and a new filing of the same decision finish an interrupted move of their item first.
 - A decision filing records its destination, its pin, and any unassigned index row, with the record in `ops/<op_id>.payload`. It writes the record and reads it back before it writes the index row or the pin. Recovery finishes that plan without routing the decision again. If a later filing replaced the interrupted one, recovery finishes the replacement instead and counts the interrupted filing as recovered. See [Retry a decision filing](for-package-authors.md#retry-a-decision-filing).
