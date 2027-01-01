@@ -58,6 +58,20 @@ class LazyPool:
         return (piece.result() for piece in pieces)
 concurrent.futures.ThreadPoolExecutor = LazyPool`;
 
+// Each look at a file, and each open of one, waits until another has begun too. Work that runs one after the other never
+// gets on, and the time limit that every test has ends it.
+const IN_PAIRS = `
+import os, threading
+both = threading.Barrier(2)
+access = os.access
+def paired(*args, **kinds):
+    both.wait()
+    return access(*args, **kinds)
+os.access = paired
+def audit(event, args):
+    if event == "open" and str(args[0]).endswith(".md"): both.wait()
+sys.addaudithook(audit)`;
+
 /** Runs the helper after `first`, Python lines that see what it does. */
 async function run(/** @type {string} */ mode, /** @type {object} */ payload, first = "") {
   const wrapper = `
@@ -112,6 +126,15 @@ it("a stream of files gives them in the order asked", async () => {
     lines.map((line) => line.result?.content ?? line.type),
     [...NAMES.toReversed().map((name) => `# ${name}\n`), "done"],
   );
+});
+
+it("the scan and the stream really work on several files at the same time", async () => {
+  const { vaultRoot } = makeVault();
+  const items = NAMES.map((filename) => ({ zoneDir: "projects", projectSlug: "alpha", filename }));
+  const scan = await run("scan", scanOf(vaultRoot, 2), IN_PAIRS);
+  assert.equal(scan.lines[0].verified.length, NAMES.length);
+  const stream = await run("read-stream", { vaultRoot, items, readConcurrency: 2 }, IN_PAIRS);
+  assert.equal(stream.lines.length, NAMES.length + 1);
 });
 
 it("the scan and the stream take as many files at once as they are told", async () => {
