@@ -379,13 +379,13 @@ describe("multi-format decision parser", () => {
         ]),
       ].join("\n");
     const meta = { vault: "main", projectSlug: "alpha", archived: false, filename: "2026-04-12-both.md" };
-    const config = normalizeDecisionParserConfig({ ownerAnswerHeadings: ["Sam's words"] });
+    const config = normalizeDecisionParserConfig({ ownerAnswerHeadings: ["Reviewer's words"] });
     const message = "Thanks for the report. Also, hash the root.";
     for (const [headings, words] of /** @type {[string[], string][]} */ ([
-      [["Sam's words (verbatim)", "This decision's words (verbatim)"], `Hash the root.\n\n${message}`],
-      [["This decision's words (verbatim)", "Sam's words (verbatim)"], `Hash the root.\n\n${message}`],
-      [["Owner's words", "Sam's words"], `${message}\n\n${message}`],
-      [["Sam's words (verbatim)"], message],
+      [["Reviewer's words (verbatim)", "This decision's words (verbatim)"], `Hash the root.\n\n${message}`],
+      [["This decision's words (verbatim)", "Reviewer's words (verbatim)"], `Hash the root.\n\n${message}`],
+      [["Owner's words", "Reviewer's words"], `${message}\n\n${message}`],
+      [["Reviewer's words (verbatim)"], message],
     ])) {
       const parsed = parseDecisionRecord(record(headings), meta, config);
       assert.equal(parsed.ownerWords, words, headings.join(" + "));
@@ -397,9 +397,9 @@ describe("multi-format decision parser", () => {
   it("takes a curly and a straight apostrophe in a heading as the same", () => {
     const meta = { vault: "main", projectSlug: "alpha", archived: false, filename: "2026-04-12-curly.md" };
     for (const [set, written] of [
-      ["Sam's words", "Sam\u2019s words (verbatim)"],
-      ["Sam\u2019s words", "Sam's words"],
-      ["Sam's words", "Owner\u2019s answer"],
+      ["Reviewer's words", "Reviewer\u2019s words (verbatim)"],
+      ["Reviewer\u2019s words", "Reviewer's words"],
+      ["Reviewer's words", "Owner\u2019s answer"],
     ]) {
       const config = normalizeDecisionParserConfig({ ownerAnswerHeadings: [/** @type {string} */ (set)] });
       const parsed = parseDecisionRecord(`# A name\n\n## ${written}\n\n> Hash the root.\n`, meta, config);
