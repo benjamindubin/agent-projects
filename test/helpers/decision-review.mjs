@@ -123,12 +123,12 @@ export function setup(
   };
   for (const vault of ["main", "second"]) mkdirSync(join(root, vault, "projects"), { recursive: true });
   const settings = configure(review);
-  /** @param {string} name */
+  /** The finished lines: a program may be between making the file and writing into it. @param {string} name */
   const lines = (name) =>
     existsSync(join(programs, name))
       ? readFileSync(join(programs, name), "utf8")
-          .trim()
           .split("\n")
+          .slice(0, -1)
           .map((line) => JSON.parse(line))
       : [];
   /** @type {{ vault: string, path: string }[]} */
