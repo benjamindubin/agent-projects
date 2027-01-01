@@ -290,8 +290,19 @@ describe("project decision review report", () => {
       assert.match(stderr, /There is no report/);
     }
     assert.deepEqual((await env.json("report", "list")).reports, []);
-    await env.json("run", "--dry-run", "--report");
-    assert.deepEqual((await env.json("report", "list")).reports, []);
+  });
+
+  it("makes none with --dry-run, and keeps the report day, although there is something new", async (t) => {
+    const env = setup(t);
+    env.pair();
+    for (const name of ["one", "two"]) env.answers(name, [replaced]);
+    for (const way of [["--report"], ["--report-day", "sunday"]]) {
+      const run = await env.json("run", "--dry-run", ...way);
+      assert.equal(run.left, 1);
+      assert.equal("report" in run, false);
+      assert.equal(existsSync(join(env.stateDir, "decision-reports")), false);
+    }
+    assert.equal(typeof (await env.json("run", "--report-day", "sunday")).report, "string");
   });
 
   it("writes nothing into a vault, and loses no answer with the state folder", async (t) => {
