@@ -1,7 +1,7 @@
 // The nightly job: script/setup installs it, changes it and removes it as decisionReview.schedule says. A stand-in takes the
 // place of launchctl and systemctl, so no test touches the scheduler of this computer.
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -24,7 +24,8 @@ if (existsSync(join(__dirname, "refuse-" + args.filter((one) => one !== "--user"
 }
 if (args.includes("bootstrap") || args.includes("enable")) writeFileSync(loaded, "");
 else if (args.includes("bootout") || args.includes("disable")) rmSync(loaded);
-else if (args.includes("print") || args.includes("is-active")) process.exit(existsSync(loaded) ? 0 : 113);
+else if (args.includes("print")) process.exit(existsSync(loaded) ? 0 : 113);
+else if (args.includes("is-active")) process.exit(existsSync(loaded) ? 0 : 3);
 `;
 
 /** @param {import("node:test").TestContext} t */
@@ -55,6 +56,7 @@ function computer(t) {
   const places = process.platform === "darwin" ? ["Library/LaunchAgents"] : ["cfg/systemd/user"];
   return {
     home,
+    env,
     programs,
     /** @param {object | null} schedule @param {object} [more] */
     settings: (schedule, more = {}) =>
@@ -70,7 +72,7 @@ function computer(t) {
         }),
       ),
     /** @param {...string} args */
-    setup: (...args) => runCommand(SETUP, args, { env }),
+    setup: (...args) => runCommand(SETUP, args, { env, cwd: home }),
     /** The text of every file of the job. */
     job: () =>
       places
@@ -99,7 +101,7 @@ describe("the nightly look for replaced decisions", () => {
     mac.settings(NIGHT);
     const { status, stdout, stderr } = await mac.setup();
     assert.equal(status, 0, stderr);
-    assert.match(stdout, /every day at 05:30, with a report every monday/);
+    assert.match(stdout, /every day at 05:30\. A report comes every monday, when there is something new/);
     assert.equal(mac.isLoaded(), true);
     const text = mac.job().join("\n");
     for (const word of [join(mac.home, "bin/project"), "decision", "review", "run", "--report-day", "monday"]) {
@@ -108,7 +110,7 @@ describe("the nightly look for replaced decisions", () => {
     assert.match(text, process.platform === "darwin" ? /<integer>5<[\s\S]*<integer>30</ : /\*-\*-\* 05:30:00/);
     const check = await mac.setup("--check");
     assert.equal(check.status, 0, check.stderr);
-    assert.match(check.stdout, /every day at 05:30, with a report every monday/);
+    assert.match(check.stdout, /every day at 05:30\. A report comes every monday, when there is something new/);
   });
 
   it("is left alone by a second setup, and replaced when the time changes", async (t) => {
@@ -126,6 +128,68 @@ describe("the nightly look for replaced decisions", () => {
     assert.equal((await mac.setup()).status, 0);
     assert.equal((await mac.setup("--check")).status, 0);
     assert.doesNotMatch(mac.job().join("\n"), /<integer>30<|05:30/);
+  });
+
+  it("writes what it says into the state folder, and looks in the folder of a vault without settings", async (t) => {
+    const mac = computer(t);
+    mac.settings(NIGHT);
+    await mac.setup();
+    const text = mac.job().join("\n");
+    const log = join(mac.home, "state/projects/decision-review.log");
+    const outputs = process.platform === "darwin" ? [`<string>${log}</string>`] : [`=append:${log}\n`];
+    for (const one of outputs) assert.equal(text.split(one).length, 3, one);
+    assert.doesNotMatch(text, /WorkingDirectory/);
+
+    // Without vaults in the settings, the vault is the folder that the command runs in.
+    mac.settings(NIGHT, { vaults: undefined, defaultVault: undefined });
+    assert.equal((await mac.setup()).status, 0);
+    const home = realpathSync(mac.home);
+    const line = process.platform === "darwin" ? `<string>${home}</string>` : `\nWorkingDirectory=${home}\n`;
+    assert.match(mac.job().join("\n"), /WorkingDirectory/);
+    assert.ok(mac.job().join("\n").includes(line));
+  });
+
+  it("finds a program of the settings that lies in another folder now, and ignores the rest of PATH", async (t) => {
+    const mac = computer(t);
+    const judge = { name: "one", maker: "a", command: ["judge-of-this-test"] };
+    const more = { decisionReview: { since: "2026-01-10", schedule: NIGHT, judges: [judge] } };
+    const place = (/** @type {string} */ name) => {
+      const folder = join(mac.home, name);
+      mkdirSync(folder);
+      writeFileSync(join(folder, "judge-of-this-test"), "#!/bin/sh\n");
+      chmodSync(join(folder, "judge-of-this-test"), 0o755);
+      return folder;
+    };
+    const path = mac.env.PATH;
+    const [first, second] = [place("first & one"), place("second")];
+    mac.env.PATH = `${first}:${path}`;
+    mac.settings(NIGHT, more);
+    await mac.setup();
+    mac.env.PATH = `/nowhere:${first}:${path}`;
+    assert.equal((await mac.setup("--check")).status, 0);
+    // A terminal that does not find the program knows no better place for it.
+    mac.env.PATH = path;
+    assert.equal((await mac.setup("--check")).status, 0);
+    mac.env.PATH = `${second}:${path}`;
+    assert.equal((await mac.setup("--check")).status, 1);
+    await mac.setup();
+    assert.equal((await mac.setup("--check")).status, 0);
+    assert.ok(mac.job().join("\n").includes(second));
+  });
+
+  it("keeps its files when the scheduler does not say whether it runs", async (t) => {
+    const mac = computer(t);
+    mac.settings(NIGHT);
+    await mac.setup();
+    writeFileSync(join(mac.programs, `refuse-${process.platform === "darwin" ? "print" : "is-active"}`), "");
+    mac.settings(null);
+    for (const args of [[], ["--uninstall"]]) {
+      const { status, stderr } = await mac.setup(...args);
+      assert.equal(status, 1);
+      assert.match(stderr, /the scheduler says no/);
+      assert.notDeepEqual(mac.job(), []);
+      assert.equal(mac.isLoaded(), true);
+    }
   });
 
   it("is removed once the settings name none, and by --uninstall", async (t) => {

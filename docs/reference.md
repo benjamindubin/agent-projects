@@ -556,7 +556,7 @@ A finding that only one of several makers has gets no label either. With `propos
 
 #### The report
 
-`run --report` looks first and then makes a report, when there is something new for you: a label, a finding that the last report did not have, or decisions that it could not look at. When the run stops early, the report says how many are left. With `--dry-run`, there is no report.
+`run --report` looks first and then makes a report, when there is something new for you: a label, a finding that the last report did not have, or decisions that it could not look at. When the run stops early, the report says how many are left. With `--dry-run`, there is no report. With `--vault`, the report is about that vault, and what waits in the others stays in the list. Such a run does not take the place of the weekly report.
 
 `--report-day DAY` does the same once a week: on that day of this computer, such as `sunday`, or on the next run when none ran that day. A run on that day with nothing new makes no report, and what is found later waits for the next week. The first run counts as such a day. [`schedule`](settings.md#look-for-replaced-decisions) uses it every day.
 
@@ -566,9 +566,9 @@ A finding that only one of several makers has gets no label either. With `propos
 - **To decide:** every finding that waits for you, also one that only one of several makers has, whatever `propose` says. Once you have answered all of them, the report is done.
 - **Left out:** a few pairs that were compared without a finding, drawn at random. `decline` says that both are valid. When a change was missed, name it: `confirm <id> --as replaced`, or `--as part --falls "WORDS"`.
 
-What you have not answered moves into the next report, so there is one open list. An earlier report stays as it was when the next one came, and `undo` still works on its answers. An answer with an ID that is out of date is refused, and the report shows the present one.
+What you have not answered moves into the next report, so there is one open list. An earlier report stays as it was when the next one came, and `undo` still works on its answers. An answer with an ID that is out of date is refused, and the report shows the present one. For a vault that `decisionReview.vaults` does not name, add `--vault`, as the report says.
 
-Below the lists, the report says for each kind of finding how many you have judged and how many of these were right. A correction counts as not right. What you have not answered does not count.
+Below the lists, the report says for each kind of finding how many you have judged and how many of these were right. A correction counts as not right. What you have not answered does not count. An earlier report keeps its figures.
 
 Reports are in `decision-reports/` in the state folder, with the time of the last run that had nothing new. Your answers are in the vault, so without that folder you lose earlier reports and no answer.
 

@@ -339,11 +339,11 @@ When the program is missing, fails, cannot search the vault, ran without its mod
 | `sample`     | `3`               | How many pairs that were compared and left out each report shows, drawn at random, so that you can see what was missed.      |
 | `schedule`   | `null`            | The `time` of a look every day, and the `reportDay`, such as `{ "time": "05:00", "reportDay": "sunday" }`. Sunday ships.     |
 
-**Let it run by itself.** With `schedule` at `null`, a look runs only when you start one. Set it and run `script/setup`. Setup installs a job that looks every day at that time and makes a report once a week, on `reportDay`: a launchd agent on macOS, a systemd user timer on Linux. On another system, setup prints the command for a scheduler of your own.
+**Let it run by itself.** With `schedule` at `null`, a look runs only when you start one. Set it and run `script/setup`. Setup installs a job that looks every day at that time and makes a report once a week, on `reportDay`, when there is something new: a launchd agent on macOS, a systemd user timer on Linux. On another system, setup prints the command for a scheduler of your own.
 
 Both kinds of job run only while you are logged in. On Linux, `loginctl enable-linger` lets yours run without a session.
 
-The job writes what it says to `decision-review.log` in the state folder. To change or stop it, change `schedule` and run `script/setup` again. `--check` says whether the job is as the settings say, and `--uninstall` removes it. In SSH mode, set it on the canonical host.
+The job writes what it says to `decision-review.log` in the state folder. On Linux, that needs systemd 240 or newer. To change or stop it, change `schedule` and run `script/setup` again. `--check` says whether the job is as the settings say, and `--uninstall` removes it. In SSH mode, set it on the canonical host.
 
 **Use two makers.** A finding counts as agreed only when models of two makers have it. Two programs of one maker count as one opinion. With one program, each finding says that nobody else was asked.
 

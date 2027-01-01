@@ -292,6 +292,120 @@ describe("project decision review report", () => {
     assert.deepEqual((await env.json("report", "list")).reports, []);
   });
 
+  it("speaks of the vault that the run names, and keeps what waits in the others", async (t) => {
+    const { env, id } = await week(t);
+    env.decision("shop/till", { title: "Which till?", date: "2026-01-05", words: "Use the red till", vault: "second" });
+    env.decision("shop/new", { title: "A new till", date: "2026-01-20", words: "The blue till only", vault: "second" });
+    const till = { ...replaced, title: "Which till?", old_quote: "Use the red till", new_quote: "The blue till" };
+    for (const name of ["one", "two"]) env.answers(name, [till]);
+    // What a run of the other vault labels meanwhile is not lost for the next report about all of them.
+    const { report: next } = await env.json("run", "--vault", "second", "--report");
+    assert.notEqual(next, null);
+    const now = await env.json("report");
+    assert.deepEqual(brief(now.toDecide).sort(), [
+      [OLD, "open"],
+      ["Which till?", "open"],
+    ]);
+    assert.deepEqual(now.vaults.sort(), ["main", "second"]);
+    assert.deepEqual(brief((await env.json("report", id)).toDecide), [[OLD, "moved"]]);
+
+    // The vault is not one of the settings, so the person has to name it.
+    const item = now.toDecide.find((/** @type {any} */ one) => one.vault === "second");
+    const { stdout } = await env.project("decision", "review", "report");
+    assert.match(stdout, /--vault second/);
+    await env.json("confirm", item.id, "--vault", "second");
+    assert.equal((await env.json("report")).task.unanswered, 1);
+  });
+
+  it("does not skip a label of a vault that the last report was not about", async (t) => {
+    const env = setup(t, { review: { labelParts: undefined } });
+    env.pair();
+    for (const name of ["one", "two"]) env.answers(name, [part]);
+    await env.json("run");
+    await env.json("run", "--vault", "second", "--report");
+    assert.deepEqual((await env.json("report", "list")).reports, []);
+    await env.json("run", "--report-day", "sunday");
+    assert.deepEqual(brief((await env.json("report")).changed), [[OLD, "labelled"]]);
+  });
+
+  it("keeps what waits in a vault that the settings no longer name", async (t) => {
+    const env = setup(t, { review: { vaults: ["main", "second"] } });
+    env.pair();
+    env.decision("shop/till", { title: "Which till?", date: "2026-01-05", words: "Use the red till", vault: "second" });
+    for (const name of ["one", "two"]) env.answers(name, [replaced]);
+    const { report: first } = await env.json("run", "--report");
+    env.configure({ vaults: ["second"] });
+    env.decision("shop/new", { title: "A new till", date: "2026-01-20", words: "The blue till only", vault: "second" });
+    const till = { ...replaced, title: "Which till?", old_quote: "Use the red till", new_quote: "The blue till" };
+    for (const name of ["one", "two"]) env.answers(name, [till]);
+    await env.json("run", "--report");
+    const now = await env.json("report");
+    assert.deepEqual(brief(now.toDecide).sort(), [
+      [OLD, "open"],
+      ["Which till?", "open"],
+    ]);
+    assert.deepEqual(brief((await env.json("report", first)).toDecide), [[OLD, "moved"]]);
+  });
+
+  it("offers for a left-out pair only what is possible", async (t) => {
+    const { report } = await week(t);
+    const [item] = report.leftOut;
+    assert.deepEqual(item.actions, ["change", "decline"]);
+    assert.deepEqual(
+      item.editable.map((/** @type {any} */ { field, value }) => [field, value]),
+      [
+        ["as", "part"],
+        ["falls", ""],
+      ],
+    );
+  });
+
+  it("closes a left-out pair once no look holds it any more", async (t) => {
+    const { env, report } = await week(t);
+    const [item] = report.leftOut;
+    env.decision("ops/socket", {
+      title: NEW,
+      date: "2026-01-12",
+      words: `${NEW_WORDS}. Delete logs after a week`,
+      front: `amends: ["${recordId(9)}"]\n`,
+    });
+    const [now] = (await env.json("report")).leftOut;
+    assert.deepEqual([now.status, now.actions], ["outdated", []]);
+    assert.equal((await refused(env, "decline", item.id)).status, 1);
+
+    for (const name of ["one", "two"]) env.answers(name, [replaced, logs]);
+    await env.json("run");
+    const [again] = (await env.json("report")).leftOut;
+    assert.equal(again.status, "outdated");
+    assert.match(again.now, /^chg-/);
+    await env.json("decline", again.now);
+    assert.equal((await env.json("report")).leftOut[0].status, "declined");
+  });
+
+  it("keeps in a past report how often the findings were right then", async (t) => {
+    const { env, id, report } = await week(t);
+    await env.json("decline", report.leftOut[0].id);
+    await nextWeek(env);
+    const before = (await env.json("report", id)).summary.kinds;
+    assert.equal(before.length, 1);
+    for (const { id: one } of (await env.json("report")).toDecide) await env.json("confirm", one);
+    assert.deepEqual((await env.json("report", id)).summary.kinds, before);
+    assert.equal((await env.json("report")).summary.kinds.length, 2);
+  });
+
+  it("counts a pair on which the makers differ apart from those on which they agree", async (t) => {
+    const env = setup(t);
+    env.pair();
+    env.answers("one", [part]);
+    env.answers("two", [replaced]);
+    await env.json("run", "--report");
+    await env.json("confirm", (await env.json("report")).toDecide[0].id);
+    const [kind] = (await env.json("report")).summary.kinds;
+    assert.deepEqual([kind.verdict, kind.agreement, kind.judged, kind.right], ["part", "differ", 1, 1]);
+    const { stdout } = await env.project("decision", "review", "report");
+    assert.match(stdout, /Judged so far, changed in part but the makers differ/);
+  });
+
   it("makes none with --dry-run, and keeps the report day, although there is something new", async (t) => {
     const env = setup(t);
     env.pair();

@@ -549,12 +549,13 @@ Search runs on the canonical host, including the passage search, classifier call
 }
 ```
 
-`state` is `done` once nothing in `toDecide` is open. `next` is the ID of the report that took over the open items. The three lists hold items of one form:
+The items of the three lists are left out here. `state` is `done` once nothing in `toDecide` is open. `next` is the ID of the report that took over the open items. `kinds` counts what the person has judged. Its `agreement` is also `differ`, when the makers gave different verdicts. In an earlier report, it stays as it was when the next one came. The three lists hold items of one form:
 
 | Field                                  | What it holds                                                                                                |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `id`                                   | The ID for `confirm`, `decline` and `undo`. It stands for exactly what is shown.                             |
 | `group`                                | The same for all items of one newer decision                                                                 |
+| `vault`                                | The vault of both decisions. Send it with an answer.                                                         |
 | `newer`, `older`, `agreement`, `order` | As in [the list](#show-the-replaced-decisions). `agreement` is `none` in `leftOut`.                          |
 | `quotes`, `why`                        | What each model program said, and the first reason                                                           |
 | `status`                               | `open`, `labelled`, `confirmed`, `changed` (confirmed with a correction), `declined`, `outdated`, or `moved` |
@@ -562,7 +563,7 @@ Search runs on the canonical host, including the passage search, classifier call
 | `doneAt`, `doneBy`                     | When it was answered, and by whom: `person` or `job`. `null` while it is open.                               |
 | `now`                                  | The present ID of the same two decisions, when it is another one                                             |
 | `actions`, `undoable`                  | What is possible at this moment: `confirm`, `change`, `decline`, `undo`. `change` is `confirm` with `as`.    |
-| `editable`                             | What `change` can set: `field` (`as` or `falls`), `label`, and the present `value`                           |
+| `editable`                             | What `change` can set: `field` (`as` or `falls`), `label`, and the `value` to start with                     |
 
 All three commands take a `reason`. The words in an item are data, as in the list.
 
