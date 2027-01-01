@@ -12,6 +12,8 @@ import json
 import os
 import stat
 import sys
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 
 F_GETPATH_DARWIN = 50
 # Darwin MAXPATHLEN is 1024; Python 3.9-3.12 fcntl.fcntl enforces a 1024-byte arg limit.
@@ -258,15 +260,10 @@ def verify_leaf_fd(root_fd, root_identity, root_real, rel_parts, leaf_fd):
     assert_root_fd(root_fd, root_identity, root_real)
     try:
         st = os.fstat(leaf_fd)
-        if not stat.S_ISREG(st.st_mode):
+        refused = refused_leaf(st)
+        if refused is not None:
             assert_root_fd(root_fd, root_identity, root_real)
-            return None, ("not_regular_file", "refused non-regular file")
-        if st.st_nlink != 1:
-            assert_root_fd(root_fd, root_identity, root_real)
-            return None, (
-                "hard_linked_file",
-                f"the file has {st.st_nlink} hard links, and a record may have only one",
-            )
+            return None, refused
         resolved = kernel_fd_path(leaf_fd)
         expected = os.path.join(root_real, *rel_parts)
         if resolved != expected:
@@ -277,6 +274,28 @@ def verify_leaf_fd(root_fd, root_identity, root_real, rel_parts, leaf_fd):
     except OSError as exc:
         assert_root_fd(root_fd, root_identity, root_real)
         return None, (err_code(exc), str(exc))
+
+
+def check_leaf_entry(dir_fd, fname):
+    """The metadata of a file by its entry in a verified folder, or why it is refused. It opens nothing: on a network
+    mount each open is a trip to the server, and one listing of the folder brings every entry along. Before the text
+    is read, `read_single_under_root` opens the file and verifies it again."""
+    try:
+        st = os.stat(fname, dir_fd=dir_fd, follow_symlinks=False)
+    except OSError as exc:
+        return None, (err_code(exc), str(exc))
+    if stat.S_ISLNK(st.st_mode):
+        return None, ("ELOOP", str(OSError(errno.ELOOP, os.strerror(errno.ELOOP), fname)))
+    return st, refused_leaf(st)
+
+
+def refused_leaf(st):
+    """Why a file with this metadata can't be a record, or None."""
+    if not stat.S_ISREG(st.st_mode):
+        return ("not_regular_file", "refused non-regular file")
+    if st.st_nlink != 1:
+        return ("hard_linked_file", f"the file has {st.st_nlink} hard links, and a record may have only one")
+    return None
 
 
 def stat_dict(st):
@@ -562,6 +581,7 @@ def handle_scan(req):
                         if zone_complete:
                             enumerated_subtrees.append({"archived": archived, "projectSlug": slug, "filenames": md_names})
 
+                        leaves = []
                         for fname in md_names:
                             rec_key = make_record_key(vault_name, archived, slug, fname)
                             rel_parts = z_parts + [slug, "decisions", fname]
@@ -574,34 +594,31 @@ def handle_scan(req):
                                 except OSError:
                                     pass
 
-                            leaf_fd = None
-                            try:
-                                leaf_fd = os.open(fname, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dec_fd)
-                            except OSError as exc:
-                                note_failure(archived, rel_parts, err_code(exc), str(exc), slug, rec_key)
+                            st, verr = check_leaf_entry(dec_fd, fname)
+                            if verr is not None:
+                                note_failure(archived, rel_parts, *verr, slug, rec_key)
                                 continue
+                            if not zone_complete:
+                                unverified_keys.append(rec_key)
+                                continue
+                            entry = {
+                                "recordKey": rec_key,
+                                "vault": vault_name,
+                                "archived": archived,
+                                "projectSlug": slug,
+                                "filename": fname,
+                                "relPath": rel_path,
+                                "canonicalPath": canonical_path,
+                            }
+                            entry.update(stat_dict(st))
+                            leaves.append(entry)
 
-                            try:
-                                st, verr = verify_leaf_fd(root_fd, root_identity, root_real, rel_parts, leaf_fd)
-                                if verr is not None:
-                                    note_failure(archived, rel_parts, *verr, slug, rec_key)
-                                    continue
-                                if not zone_complete:
-                                    unverified_keys.append(rec_key)
-                                    continue
-                                entry = {
-                                    "recordKey": rec_key,
-                                    "vault": vault_name,
-                                    "archived": archived,
-                                    "projectSlug": slug,
-                                    "filename": fname,
-                                    "relPath": rel_path,
-                                    "canonicalPath": canonical_path,
-                                }
-                                entry.update(stat_dict(st))
-                                verified.append(entry)
-                            finally:
-                                os.close(leaf_fd)
+                        # The entries count only while the folder they came from is still the one at this path.
+                        d_verr_end = verify_dir_fd(root_fd, root_identity, root_real, z_parts + [slug, "decisions"], dec_fd)
+                        if d_verr_end is not None:
+                            note_failure(archived, z_parts + [slug, "decisions"], *d_verr_end, slug)
+                            continue
+                        verified.extend(leaves)
                     finally:
                         if dec_fd is not None:
                             os.close(dec_fd)
@@ -878,6 +895,23 @@ def handle_read_batch(req):
         os.close(root_fd)
 
 
+# How many files a stream reads side by side. On a network mount each file costs several trips to the server.
+READ_AT_ONCE = 32
+
+
+def read_in_order(items, read):
+    """Reads several files side by side and gives their results in the order of `items`, holding at most
+    READ_AT_ONCE of them."""
+    with ThreadPoolExecutor(READ_AT_ONCE) as pool:
+        waiting = deque()
+        for item in items:
+            if len(waiting) == READ_AT_ONCE:
+                yield waiting.popleft().result()
+            waiting.append(pool.submit(read, item))
+        while waiting:
+            yield waiting.popleft().result()
+
+
 def handle_read_stream(req):
     """Streams one NDJSON line per verified file so Python never holds a whole vault in memory."""
     assert_platform_supported()
@@ -898,14 +932,12 @@ def handle_read_stream(req):
         return 0
 
     try:
-        for idx, item in enumerate(items):
-            res = read_single_under_root(
-                root_fd,
-                root_identity,
-                root_real,
-                item,
-                include_raw_base64=include_raw_base64,
+        def read(item):
+            return read_single_under_root(
+                root_fd, root_identity, root_real, item, include_raw_base64=include_raw_base64
             )
+
+        for idx, res in enumerate(read_in_order(items, read)):
             sys.stdout.write(json.dumps({"type": "item", "index": idx, "result": res}) + "\n")
             sys.stdout.flush()
             del res
