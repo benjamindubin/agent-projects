@@ -530,6 +530,11 @@
       "where": "settings.json"
     },
     {
+      "name": "decisionReadConcurrency",
+      "default": "32",
+      "where": "settings.json"
+    },
+    {
       "name": "reservedDirDenyUsers",
       "default": "[]",
       "where": "settings.json"
