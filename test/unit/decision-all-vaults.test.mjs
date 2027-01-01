@@ -1,6 +1,6 @@
 // Decision search over every vault when a request names none.
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,7 @@ const STAND_IN = `#!${process.execPath}
 const { appendFileSync, readFileSync } = require("node:fs");
 const args = process.argv.slice(2);
 appendFileSync(__dirname + "/calls.jsonl", JSON.stringify(args) + "\\n");
+appendFileSync(__dirname + "/began.txt", performance.timeOrigin + "\\n");
 const held = JSON.parse(readFileSync(__dirname + "/held.json", "utf8"));
 if (held.exit) process.exit(held.exit);
 const asked = args.flatMap((arg, i) => (args[i - 1] === "--in" ? [arg.split("/")[0]] : []));
@@ -118,6 +119,21 @@ it("asks before it opens the index, when it knows the folders already", async (t
   }
   // A filter narrows the folders, and only the index knows which.
   assert.deepEqual(opened, [false, true]);
+});
+
+it("asks for all vaults before their indexes open, also when one of them has no decisions", async (t) => {
+  const h = setup(t);
+  h.decision("main", "alpha", "Color one", 0.4);
+  h.decision("acme", "gamma", "Color three", 0.7);
+  assert.deepEqual(found(await h.search()), ["acme: Color three", "main: Color one"]);
+  const began = Number(readFileSync(join(h.root, "program/began.txt"), "utf8"));
+  const made = readdirSync(h.stateDir, { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith(".sqlite"))
+    .map((name) => statSync(join(h.stateDir, name)).birthtimeMs);
+  assert.ok(
+    made.length >= 2 && began < Math.max(...made),
+    `asked ${began - Math.max(...made)} ms after the last index`,
+  );
 });
 
 it("does not ask about a vault without decisions", async (t) => {
