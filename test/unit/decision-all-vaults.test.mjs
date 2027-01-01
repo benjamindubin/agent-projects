@@ -1,5 +1,6 @@
 // Decision search over every vault when a request names none.
 import assert from "node:assert/strict";
+import childProcess from "node:child_process";
 import {
   chmodSync,
   existsSync,
@@ -10,7 +11,8 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { syncBuiltinESMExports } from "node:module";
+import { basename, dirname, join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { decisionSearch } from "../../lib/decision-search.mjs";
@@ -133,20 +135,23 @@ it("asks for all vaults before their indexes open, also when one of them has no 
   const h = setup(t);
   h.decision("main", "alpha", "Color one", 0.4);
   h.decision("acme", "gamma", "Color three", 0.7);
-  const program = h.settings.passageSearch;
-  assert.ok(program);
-  const { command } = program;
   /** @type {boolean[]} */
-  const opened = [];
-  // The command is read at the moment the program starts.
-  Object.defineProperty(program, "command", {
-    get: () => {
-      opened.push(h.hasIndex());
-      return command;
-    },
+  const launched = [];
+  const { spawn } = childProcess;
+  // Notes at each launch of the search program, in the same moment, whether an index is open.
+  const watched = t.mock.method(childProcess, "spawn", (/** @type {Parameters<typeof spawn>} */ ...call) => {
+    const child = spawn(...call);
+    if (basename(call[0]) === "passages.cjs") launched.push(h.hasIndex());
+    return child;
   });
-  assert.deepEqual(found(await h.search()), ["acme: Color three", "main: Color one"]);
-  assert.ok(opened.length > 0 && !opened.includes(true), `an index was open: ${opened}`);
+  syncBuiltinESMExports();
+  try {
+    assert.deepEqual(found(await h.search()), ["acme: Color three", "main: Color one"]);
+  } finally {
+    watched.mock.restore();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(launched, [false]);
   assert.ok(h.hasIndex());
 });
 
