@@ -561,7 +561,7 @@ A finding that only one of several makers has gets no label either. With `propos
 `report` shows the last one, and `report <report-id>` an earlier one. `report list` shows all of them, the newest first. A report has up to three lists:
 
 - **Changed in part:** what the runs labelled since the last report. Confirm, correct or take back each one.
-- **To decide:** every finding that waits for you, also one that only one maker has, whatever `propose` says. Once you have answered all of them, the report is done.
+- **To decide:** every finding that waits for you, also one that only one of several makers has, whatever `propose` says. Once you have answered all of them, the report is done.
 - **Left out:** a few pairs that were compared without a finding, drawn at random. `decline` says that both are valid. When a change was missed, name it: `confirm <id> --as replaced`, or `--as part --falls "WORDS"`.
 
 What you have not answered moves into the next report, so there is one open list. An earlier report stays as it was when the next one came, and `undo` still works on its answers. An answer with an ID that is out of date is refused, and the report shows the present one.
