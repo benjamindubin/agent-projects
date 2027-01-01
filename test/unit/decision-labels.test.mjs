@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { NEW, NEW_WORDS, OLD, part, replaced, setup, snapshot } from "../helpers/decision-review.mjs";
+import { NEW, NEW_WORDS, OLD, OLD_WORDS, part, replaced, setup, snapshot } from "../helpers/decision-review.mjs";
 
 /** @typedef {ReturnType<typeof setup>} Env */
 
@@ -53,6 +53,68 @@ describe("a label by the look", () => {
       assert.equal(run.labelled, 0);
       assert.deepEqual(lines(env), []);
       assert.equal((await env.proposals()).length, 1);
+    }
+  });
+
+  it("leaves a pair to the person when one maker says part and the other replaced", async (t) => {
+    for (const [one, two] of [
+      [[part], [replaced]],
+      [[replaced], [part]],
+    ]) {
+      const { env, run } = await looked(t, one, two);
+      assert.equal(run.labelled, 0);
+      assert.deepEqual(lines(env), []);
+      const [{ verdict, agreement }] = await env.proposals();
+      assert.deepEqual([verdict, agreement], ["part", "agreed"]);
+    }
+  });
+
+  it("leaves a pair to the person when two makers say part and a third one replaced", async (t) => {
+    const judges = /** @type {[string, string][]} */ (["one", "two", "three"].map((name) => [name, `maker-${name}`]));
+    const env = setup(t, { review: { labelParts: undefined }, judges });
+    env.pair();
+    for (const name of ["one", "two"]) env.answers(name, [part]);
+    env.answers("three", [replaced]);
+    assert.equal((await env.json("run")).labelled, 0);
+    assert.deepEqual(lines(env), []);
+    assert.equal((await env.proposals()).length, 1);
+  });
+
+  it("labels only the newer decisions that the run is about, also those of earlier runs", async (t) => {
+    const { env } = await looked(t, [part], [part], { labelParts: false });
+    env.configure({ labelParts: undefined });
+    for (const outside of [
+      ["--project", "web"],
+      ["--since", "2026-01-13"],
+    ]) {
+      assert.equal((await env.json("run", ...outside)).labelled, 0);
+    }
+    assert.deepEqual(lines(env), []);
+    assert.equal((await env.json("run", "--project", "ops")).labelled, 1);
+  });
+
+  it("writes nothing again for two decisions of one day, and leaves it to the person when each changed the other", async (t) => {
+    for (const both of [false, true]) {
+      const env = setup(t, { review: { labelParts: undefined } });
+      env.decision("web/port", { title: OLD, date: "2026-01-12", words: OLD_WORDS });
+      env.decision("ops/socket", { title: NEW, date: "2026-01-12", words: NEW_WORDS });
+      const back = {
+        ...part,
+        title: NEW,
+        old_quote: "No port any more",
+        new_quote: "Use port 8080",
+        falls: "the socket",
+      };
+      env.answers("one", both ? [back] : [], [part]);
+      // The second program is asked only about what the first one found.
+      env.answers("two", ...(both ? [[back]] : []), [part]);
+      await env.json("run");
+      assert.equal(env.asked("one").length, 2);
+      const before = lines(env);
+      assert.equal(before.length, both ? 0 : 1);
+      assert.equal((await env.proposals()).length, both ? 2 : 0);
+      assert.equal((await env.json("run")).labelled, 0);
+      assert.deepEqual(lines(env), before);
     }
   });
 
@@ -129,28 +191,42 @@ describe("a label by the look", () => {
 });
 
 describe("a reason with an answer", () => {
-  for (const answer of ["confirm", "decline", "undo"]) {
+  for (const answer of ["confirm", "decline"]) {
     it(`is kept with ${answer}, and listed`, async (t) => {
       const { env } = await looked(t);
       const [{ id }] = lines(env);
       await env.json(answer, id, "--reason", "Only the port moved");
       const line = lines(env).at(-1);
       assert.deepEqual([line.by, line.reason], ["person", "Only the port moved"]);
-      if (answer === "undo") return;
       assert.equal((await env.json("list", "--done")).decided[0].reason, "Only the port moved");
       const { stdout } = await env.project("decision", "review", "list", "--done");
       assert.match(stdout, /Only the port moved/);
     });
   }
 
+  it("is kept in the file with undo, and the list of what was decided no longer has the finding", async (t) => {
+    const { env } = await looked(t);
+    const [{ id }] = lines(env);
+    await env.json("undo", id, "--reason", "Only the port moved");
+    assert.equal(lines(env).at(-1).reason, "Only the port moved");
+    assert.deepEqual((await env.json("list", "--done")).decided, []);
+  });
+
   it("can be added later, and an answer without one keeps it", async (t) => {
     const { env } = await looked(t);
     const [{ id }] = lines(env);
     await env.json("confirm", id);
     assert.equal((await env.json("confirm", id, "--reason", "It is true")).results[0].status, "confirmed");
-    assert.equal((await env.json("confirm", id)).results[0].status, "unchanged");
+    for (const without of [[], ["--reason", " "]]) {
+      assert.equal((await env.json("confirm", id, ...without)).results[0].status, "unchanged");
+    }
     assert.equal(lines(env).at(-1).reason, "It is true");
-    const empty = await env.project("decision", "review", "confirm", id, "--reason", " ");
-    assert.equal(empty.status, 2);
+  });
+
+  it("counts as none when it is blank", async (t) => {
+    const { env } = await looked(t);
+    const [{ id }] = lines(env);
+    assert.equal((await env.json("decline", id, "--reason", "  ")).results[0].status, "declined");
+    assert.equal("reason" in lines(env).at(-1), false);
   });
 });

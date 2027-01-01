@@ -534,15 +534,23 @@ The look can miss a replaced decision. A decision that is not in the list is not
 
 `confirm` marks the older decision as the list says. `--as replaced` or `--as part --falls "WORDS"` corrects that first, and the words say what is no longer valid. A finding of a written `amends` has no such words, so it needs them from you. `decline` records that both decisions are valid. The pair comes back only when the words of one of them change. `undo` takes either back, and the finding is open again, also when one of the two has moved since or the state folder is lost.
 
-Each of the three takes several IDs. Each ID succeeds or fails by itself, and the exit code is `1` when one failed. An ID stands for exactly what the list showed. Once a decision in it has changed, the ID is refused. `list --done` shows what you confirmed or declined, and what a run labelled, with the same IDs. `--reason` keeps your reason with the answer, and `list --done` shows it.
+Each of the three takes several IDs. Each ID succeeds or fails by itself, and the exit code is `1` when one failed. An ID stands for exactly what the list showed. Once a decision in it has changed, the ID is refused. `list --done` shows what you confirmed or declined, and what a run labelled, with the same IDs. `--reason` keeps your reason with the answer. `list --done` shows it for what you confirmed or declined. The reason of an `undo` is only in the file.
 
 **For agents:** run `confirm`, `decline` or `undo` only after the person said so for these findings.
 
 #### Labels of a run
 
-When models of two makers agree that a decision changed in part, `run` labels it without asking you. The searches show that decision in full, with what is no longer valid and the note that you have not confirmed it. A finding that only one maker has, or that replaces the whole decision, waits for you in `list`.
+When models of two makers both say that a decision changed in part, `run` labels it without asking you. The searches show that decision in full, with what is no longer valid and the note that you have not confirmed it.
 
-`confirm` makes the label yours. `decline` takes it away, and so does `undo`, which also puts the finding back into `list`. After any answer of yours, a run labels that pair again only once the words of one side have changed. A run also labels what earlier runs found, and what was finished before it stopped. `--dry-run` labels nothing. To get no labels, set [`labelParts`](settings.md#look-for-replaced-decisions) to `false`.
+These findings get no label and wait for you in `list`:
+
+- A replacement of the whole decision.
+- A pair that one maker calls replaced and another changed in part.
+- Two decisions of one day without times, when each is said to have changed the other.
+
+A finding that only one maker has gets no label either. With `propose` as shipped, `list` only counts it. Set it to `"all"` to see it.
+
+`confirm` makes the label yours. `decline` takes it away, and so does `undo`, which also puts the finding back into `list`. After any answer of yours, a run labels that pair again only once the words of one side have changed. A run also labels what earlier runs found and what was finished before it stopped, but only for the newer decisions that it is about: those of its projects, dated on or after its first day. `--dry-run` labels nothing. To get no labels, set [`labelParts`](settings.md#look-for-replaced-decisions) to `false`.
 
 ### Marked decisions
 

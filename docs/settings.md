@@ -175,7 +175,7 @@ Vault names are lowercase kebab-case. The name `unknown` is reserved for the una
 | `company`  | `projectsDir` and `archiveDir` keep their defaults                | `areas`, `sources`, `people`, `artifacts`, `projects`, `learning`, `archive` | `AGENTS.md`, `README.md`, `DOMAIN.md`, `PROFILE.md`, `CONTEXT.md`, `PROJECT.md`, `decision-changes.jsonl` |
 | `generic`  | none                                                              | any                                                                          | any                                                                                                       |
 
-Names that start with a dot are allowed at the top of every kind. `project` itself writes `decision-changes.jsonl` with your first answer about a [replaced decision](reference.md#marked-decisions). Neither the `personal` list nor the `company` list includes `records`, so `project-record` refuses the default `recordsDir` in those vaults. Use a `system` or `generic` vault for `recordsVault`.
+Names that start with a dot are allowed at the top of every kind. `project` itself writes `decision-changes.jsonl` with your first answer about a [replaced decision](reference.md#marked-decisions), or with the first [label of a run](reference.md#labels-of-a-run). Neither the `personal` list nor the `company` list includes `records`, so `project-record` refuses the default `recordsDir` in those vaults. Use a `system` or `generic` vault for `recordsVault`.
 
 ### Folder map
 
@@ -335,7 +335,7 @@ When the program is missing, fails, cannot search the vault, ran without its mod
 | `projects`   | `null`            | Look only at new decisions of these projects. The older ones can still be from every project of the vault.                |
 | `candidates` | `25`              | How many older decisions the search brings up for each new one. The run says for how many there were more.                |
 | `propose`    | `"agreed"`        | `"agreed"` leaves out what only one of several makers finds, and the list says how many that is. `"all"` lists those too. |
-| `labelParts` | `true`            | Whether a run labels a decision as changed in part when two makers agree. With `false`, each such finding waits for you.  |
+| `labelParts` | `true`            | Whether a run labels a decision when two makers both say that it changed in part. With `false`, each one waits for you.   |
 
 **Use two makers.** A finding counts as agreed only when models of two makers have it. Two programs of one maker count as one opinion. With one program, each finding says that nobody else was asked.
 

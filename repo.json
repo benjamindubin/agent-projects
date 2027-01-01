@@ -281,13 +281,13 @@
               "subcommands": [
                 {
                   "name": "run",
-                  "does": "looks at each decision that is new to it and compares it with older ones through the model programs of the settings, and labels changes in part on which two makers agree",
+                  "does": "looks at each decision that is new to it and compares it with older ones through the model programs of the settings, and labels those that two makers both call changed in part",
                   "options": ["--vault", "--project", "--since", "--dry-run"],
                   "subcommands": []
                 },
                 {
                   "name": "list",
-                  "does": "lists the older decisions that seem to be replaced or changed, beside the newer ones, or with --done what the person decided",
+                  "does": "lists the older decisions that seem to be replaced or changed, beside the newer ones, or with --done what the person decided and what a run labelled without their confirmation",
                   "options": ["--vault", "--done"],
                   "subcommands": []
                 },

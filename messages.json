@@ -33,7 +33,6 @@
     "decision_review_not_decided": "{id} is neither confirmed nor declined. \"project decision review list --done\" shows those that are.",
     "decision_review_as_detail": "must be replaced or part",
     "decision_review_falls_detail": "takes words, together with --as part",
-    "decision_review_reason_detail": "must not be empty",
     "decision_review_not_there": "{id}: Nothing was marked, because the vault {vault} does not hold both decisions as they were when you answered.",
     "decision_review_needs_falls": "{id} does not say what is no longer valid. Confirm it with --as part --falls \"WORDS\", or with --as replaced.",
     "decision_deep_requires_semantic": "Pass --semantic with --deep.",
@@ -176,7 +175,7 @@
     "check_duplicate_decision_id_differing": "Decision ID {id} appears in {count} differing live files in vault {vault}: {paths}."
   },
   "notices": {
-    "decision_review_run": "Decisions looked at: {looked}, each beside up to {candidates} older ones that the search found (decisionReview.candidates). For {more} of them, the search offered more than that.\nOlder decisions that may be replaced or changed: {proposed}. Labelled as changed in part, because two makers agree: {labelled}. Answers left out, because a quotation is not exact or they do not say what falls: {refused}.\nDecisions still to look at: {left}.",
+    "decision_review_run": "Decisions looked at: {looked}, each beside up to {candidates} older ones that the search found (decisionReview.candidates). For {more} of them, the search offered more than that.\nOlder decisions that may be replaced or changed: {proposed}. Labelled as changed in part, because two makers say so: {labelled}. Answers left out, because a quotation is not exact or they do not say what falls: {refused}.\nDecisions still to look at: {left}.",
     "decision_review_empty": "Nothing to confirm.",
     "decision_review_not_listed": "Not listed, because only one maker found a change: {count}. To see them, set decisionReview.propose to \"all\".",
     "decision_review_replaced": "may be replaced",
@@ -200,7 +199,7 @@
     "decision_replaced_by": "Replaced by {by}",
     "decision_replaced_then": ", which was replaced by ",
     "decision_changed_in_part": "Changed in part by {by}. No longer valid: {falls}",
-    "decision_change_by_look": "{change} (two makers agree, not confirmed by the person)",
+    "decision_change_by_look": "{change} (two makers say so, not confirmed by the person)",
     "decision_change_outdated": "Marked as changed by {by}, before the words of one of the two changed. Read both.",
     "decision_change_unavailable": "Changed by a decision that is not available here.",
     "decision_replaced_heading": "Replaced, so no longer valid:",
