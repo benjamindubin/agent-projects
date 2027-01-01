@@ -1,6 +1,15 @@
 // Decision search over every vault when a request names none.
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -18,7 +27,6 @@ const STAND_IN = `#!${process.execPath}
 const { appendFileSync, readFileSync } = require("node:fs");
 const args = process.argv.slice(2);
 appendFileSync(__dirname + "/calls.jsonl", JSON.stringify(args) + "\\n");
-appendFileSync(__dirname + "/began.txt", performance.timeOrigin + "\\n");
 const held = JSON.parse(readFileSync(__dirname + "/held.json", "utf8"));
 if (held.exit) process.exit(held.exit);
 const asked = args.flatMap((arg, i) => (args[i - 1] === "--in" ? [arg.split("/")[0]] : []));
@@ -73,6 +81,9 @@ function setup(t, { passages = true, limit = 30 } = {}) {
       held.push({ vault, canonicalPath: path, score });
       hold();
     },
+    /** Whether the index of any vault has been opened. */
+    hasIndex: () =>
+      existsSync(stateDir) && readdirSync(stateDir, { recursive: true }).some((name) => `${name}`.includes(".sqlite")),
     /** @param {Record<string, unknown>} [opts] */
     search: (opts = {}) => decisionSearch(settings, "which color", { allVaults: true, ...opts }),
     /** @param {string[]} args */
@@ -102,10 +113,7 @@ it("asks before it opens the index, when it knows the folders already", async (t
   /** @type {boolean[]} */
   const opened = [];
   const ask = async () => {
-    opened.push(
-      existsSync(h.stateDir) &&
-        readdirSync(h.stateDir, { recursive: true }).some((name) => `${name}`.includes(".sqlite")),
-    );
+    opened.push(h.hasIndex());
     return {
       passages: [{ path: "projects/alpha/decisions/color-one.md", score: 0.4 }],
       unindexed: [],
@@ -125,21 +133,31 @@ it("asks for all vaults before their indexes open, also when one of them has no 
   const h = setup(t);
   h.decision("main", "alpha", "Color one", 0.4);
   h.decision("acme", "gamma", "Color three", 0.7);
+  const program = h.settings.passageSearch;
+  assert.ok(program);
+  const { command } = program;
+  /** @type {boolean[]} */
+  const opened = [];
+  // The command is read at the moment the program starts.
+  Object.defineProperty(program, "command", {
+    get: () => {
+      opened.push(h.hasIndex());
+      return command;
+    },
+  });
   assert.deepEqual(found(await h.search()), ["acme: Color three", "main: Color one"]);
-  const began = Number(readFileSync(join(h.root, "program/began.txt"), "utf8"));
-  const made = readdirSync(h.stateDir, { recursive: true, encoding: "utf8" })
-    .filter((name) => name.endsWith(".sqlite"))
-    .map((name) => statSync(join(h.stateDir, name)).birthtimeMs);
-  assert.ok(
-    made.length >= 2 && began < Math.max(...made),
-    `asked ${began - Math.max(...made)} ms after the last index`,
-  );
+  assert.ok(opened.length > 0 && !opened.includes(true), `an index was open: ${opened}`);
+  assert.ok(h.hasIndex());
 });
 
 it("does not ask about a vault without decisions", async (t) => {
   const h = setup(t);
   h.decision("home", "beta", "Color two", 0.9);
-  mkdirSync(join(h.root, "main/projects/empty"));
+  const empty = join(h.root, "main/projects/empty/decisions");
+  mkdirSync(join(empty, "folder.md"), { recursive: true });
+  writeFileSync(join(empty, "notes.txt"), "No decision.\n");
+  symlinkSync(join(h.root, "home/projects/beta/decisions/color-two.md"), join(empty, "linked.md"));
+  symlinkSync(join(h.root, "home/projects/beta"), join(h.root, "main/projects/linked"));
   assert.deepEqual(found(await h.search()), ["home: Color two"]);
   assert.deepEqual(
     h.calls().map((/** @type {string[]} */ args) => args.filter((_, i) => args[i - 1] === "--in")),
